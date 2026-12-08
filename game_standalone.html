@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
@@ -419,35 +419,12 @@ function resize() {
 
 // Audio
 async function loadAudio() {
-  var dbg = document.getElementById('cam-status');
-  if (dbg) { dbg.style.display = 'block'; dbg.textContent = 'Decoding audio...'; }
-
-  // Manual base64 decode (avoids atob() issues on mobile)
-  var b64 = '';
-  var b64chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
-  var len = b64.length;
-  while (len > 0 && b64[len-1] === '=') len--;
-  var outLen = Math.floor(len * 3 / 4);
-  var bytes = new Uint8Array(outLen);
-  var pos = 0;
-  var lookup = {};
-  for (var i = 0; i < 64; i++) lookup[b64chars[i]] = i;
-
-  for (var i = 0; i < len; i += 4) {
-    var n = (lookup[b64[i]] << 18) | (lookup[b64[i+1]] << 12);
-    if (i + 2 < len) n |= (lookup[b64[i+2]] << 6);
-    if (i + 3 < len) n |= lookup[b64[i+3]];
-    bytes[pos++] = (n >> 16) & 255;
-    if (i + 2 < len) bytes[pos++] = (n >> 8) & 255;
-    if (i + 3 < len) bytes[pos++] = n & 255;
-  }
-
-  if (dbg) dbg.textContent = 'Creating AudioContext...';
+  var resp = await fetch('game_music_25s.mp3');
+  var buf = await resp.arrayBuffer();
   audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-
-  if (dbg) dbg.textContent = 'Decoding ' + (outLen/1024).toFixed(0) + 'KB...';
-  audioBuf = await audioCtx.decodeAudioData(bytes.buffer);
-  if (dbg) dbg.textContent = 'Audio ready!';
+  audioBuf = await audioCtx.decodeAudioData(buf);
+  audioReady = true;
+  var b = document.getElementById("btn-start"); if (b) b.textContent = "START";
 }
 
 function playAudio() {
@@ -961,7 +938,7 @@ document.addEventListener('keydown', (e) => {
 window.addEventListener('resize', resize);
 window.addEventListener('load', async () => {
   resize();
-  try { await loadAudio(); audioReady=true; var b=document.getElementById('btn-start'); if(b) b.textContent='START'; } catch(e) { var b=document.getElementById('btn-start'); if(b) b.textContent='ERROR: '+e.message.substring(0,30); var s=document.getElementById('cam-status'); if(s) { s.style.display='block'; s.textContent='Audio error: '+e.message.substring(0,50); } }
+  await loadAudio();
   gameLoop();
 });
 </script>
