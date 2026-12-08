@@ -1,0 +1,8 @@
+*.docx
+蛇妖*.png
+audio/downloaded_audio.mp3
+audio/beatmap_data.js
+mockups/
+scripts/
+images/*_small.png
+images/*_b64.txt
