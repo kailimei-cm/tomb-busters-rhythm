@@ -21,12 +21,16 @@ h1,h2,p{margin:0}h1,h2,.serif{font-family:"STIX Two Text","Songti SC","SimSun",s
 .metrics{display:flex;align-items:center;gap:12px}.metric{display:grid}.metric strong{font:700 25px/1.15 Georgia,serif;font-variant-numeric:tabular-nums}.metric.middle{margin:auto;text-align:center}.metric.middle strong{font-size:19px}.metric.timer{text-align:right}.icon{pointer-events:auto;width:44px;height:44px;background:#102021ba;border:1px solid #958871;border-radius:3px;font-size:18px}
 progress{width:100%;height:3px;border:0;appearance:none;color:var(--metal);background:#2e3c3a}progress::-webkit-progress-bar{background:#2e3c3a}progress::-webkit-progress-value{background:#c1ab89}
 #guide{margin-top:8px;text-align:center;color:#eee5d4;font-size:12px;text-shadow:0 1px 4px #000}
-#companion{position:absolute;right:var(--edge);top:calc(env(safe-area-inset-top) + 86px);width:clamp(96px,26vw,118px);padding:5px;text-align:center;background:linear-gradient(155deg,#361e26ed,#17181bed);border:3px double #b58272;box-shadow:0 3px 9px #090b10aa}
-.preview{display:grid;place-items:center;height:clamp(64px,10vh,82px);overflow:hidden}
-#mascot{max-height:100%;height:78px;max-width:100%;object-fit:contain}#lipView{width:100%;height:auto;aspect-ratio:1.6;touch-action:auto}
-#mode{font-size:11px;color:#f5dcce;min-height:16px}
-#viewToggle{display:block;width:100%;min-height:44px;border:0;border-top:1px solid #a96b5b;background:transparent;color:#f8e2d7;font:600 13px var(--serif)}
-#guide{max-width:calc(100% - 110px);text-align:left}
+#companion{position:absolute;right:max(6px,env(safe-area-inset-right));top:calc(env(safe-area-inset-top) + 82px);width:min(36%,166px,32vh);text-align:center;pointer-events:none}
+.mirror{position:relative;aspect-ratio:964/901;filter:drop-shadow(0 2px 3px #081218aa)}
+.mirror-frame{display:block;width:100%;height:100%;pointer-events:none}
+.mirror-glass{position:absolute;left:20.02%;top:19.76%;width:59.54%;height:67.15%;display:grid;place-items:center;overflow:hidden;clip-path:polygon(50% 0%,75.5% 6.5%,92.5% 24%,100% 49%,92% 77.5%,75.5% 93.5%,50% 100%,24.5% 93.5%,8.5% 77.5%,0 49%,7% 24%,24.5% 6.5%)}
+.mirror-glass::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(132deg,transparent 33%,#fff2 40%,transparent 49%,transparent 71%,#d7e7f018 74%,transparent 80%)}
+#mascot{width:90%;height:90%;object-fit:contain;filter:drop-shadow(0 1px 2px #30202c66)}
+#faceView{width:100%;height:100%;display:block;touch-action:auto}
+#mode{position:absolute;bottom:.4%;left:22%;width:56%;color:#fff0d4;font:600 clamp(10px,2.8vw,13px)/1.2 var(--serif);text-shadow:0 1px 3px #240e07;white-space:nowrap}
+#viewToggle{pointer-events:auto;display:block;margin:0 auto;width:max-content;min-width:70%;min-height:44px;padding:0 8px;border:0;background:radial-gradient(ellipse,#2e1b1bf5,transparent 73%);color:#ffdf9d;text-shadow:0 1px 3px #180c0d;font:600 13px var(--serif)}
+#guide{max-width:62%;text-align:left}
 #modal,#results{z-index:3}
 #cue{position:absolute;top:47%;left:0;right:0;text-align:center;font:700 26px Georgia,"Songti SC",serif;pointer-events:none;text-shadow:0 2px 7px #000}
 #modal,#results{align-items:center;justify-content:center;padding:var(--edge);background:#06191caa}
@@ -54,8 +58,7 @@ h1{color:#ffebe0;text-shadow:0 1px #531d21,0 3px 14px #180b0e;letter-spacing:.1e
 .mask-banner{display:block;width:clamp(125px,42vw,190px);height:54px;object-fit:cover;object-position:center;margin:-5px auto 6px}
 .record{border-color:#97696a}.metric strong{color:#fff0e6}.metric small{color:#edd3ca}
 progress{color:#ba726c}progress::-webkit-progress-value{background:#bd7772}
-#companion:before{content:"";position:absolute;width:8px;height:8px;top:-5px;left:calc(50% - 4px);transform:rotate(45deg);background:#9b4745;border:1px solid #d4a08f}
-@media(max-height:570px){.mask-banner{height:34px}.preview{height:50px}}
+@media(max-height:570px){.mask-banner{height:34px}}
 </style>
 </head>
 <body>
@@ -67,7 +70,13 @@ progress{color:#ba726c}progress::-webkit-progress-value{background:#bd7772}
 <div class="actions"><button id="mouthStart" disabled class="action primary">开启口型挑战</button><button id="touchStart" disabled class="action">触屏挑战</button></div><small id="bootStatus" role="status">移动版 M4 · 正在加载程序…</small><noscript>请在 Safari 网站设置中启用 JavaScript。</noscript></div>
 </section>
 <div id="hud" hidden><div class="metrics"><div class="metric"><small>SCORE</small><strong id="score">0</strong></div><div class="metric middle"><small>COMBO</small><strong id="combo">0 · ×1</strong></div><div class="metric timer"><small>TIME</small><strong id="time">25</strong></div><button class="icon" id="pause" aria-label="暂停">Ⅱ</button></div><progress id="progress" max="25" value="0" aria-label="音乐进度"></progress><div id="guide" hidden></div></div>
-<aside id="companion" aria-label="口型反馈" hidden><div class="preview"><img id="mascot" alt="小熊猫口型"><canvas id="lipView" width="192" height="120" aria-label="实时嘴部特写" hidden></canvas></div><div id="mode"></div><button id="viewToggle" type="button" aria-pressed="false" hidden>切到嘴部</button></aside><div id="cue"></div>
+<aside id="companion" aria-label="口型镜" hidden>
+  <div class="mirror"><img class="mirror-frame" src="images/valley_mirror.webp" alt="">
+    <div class="mirror-glass"><img id="mascot" alt="小熊猫口型"><canvas id="faceView" width="224" height="236" aria-label="左右镜像的实时全脸" hidden></canvas></div>
+    <div id="mode"></div>
+  </div>
+  <button id="viewToggle" type="button" aria-controls="faceView" aria-pressed="false" hidden>切到全脸</button>
+</aside><div id="cue"></div>
 <section id="modal" hidden><div class="panel"><div class="caption">TOMB BUSTERS · M4</div><h2 id="modalTitle"></h2><p id="message" role="status"></p><div class="actions"><button class="action primary" id="continue"></button><button class="action" id="back">返回首页</button></div></div></section>
 <section id="results" lang="en" aria-labelledby="resultTitle" hidden>
   <div class="panel share-card">
@@ -174,37 +183,55 @@ function setMascot(isOpen) {
     mouthShown = isOpen;
     $("mascot").src = $(isOpen ? "open" : "closed").src;
 }
-const lipView=$("lipView"), lipBrush=lipView.getContext("2d");
-let showLips=false;
-function clearLips(){lipBrush.clearRect(0,0,lipView.width,lipView.height);}
+const faceView=$("faceView"), mirrorBrush=faceView.getContext("2d");
+let showFace=false;
+function clearMirror(){mirrorBrush.clearRect(0,0,faceView.width,faceView.height);}
 function updatePreview(){
     const available=!!stream && control==="mouth";
     $("viewToggle").hidden=!available;
-    $("viewToggle").textContent=showLips ? "切到小熊猫" : "切到嘴部";
-    $("viewToggle").setAttribute("aria-pressed",String(showLips));
-    $("mascot").hidden=available && showLips;
-    lipView.hidden=!$("mascot").hidden;
-    clearLips();
+    $("viewToggle").textContent=showFace ? "切到小熊猫" : "切到全脸";
+    $("viewToggle").setAttribute("aria-pressed",String(showFace));
+    $("mascot").hidden=available && showFace;
+    faceView.hidden=!$("mascot").hidden;
+    clearMirror();
 }
 $("viewToggle").onclick=()=>{
     if(!stream || state!=="playing")return;
-    showLips=!showLips;updatePreview();
+    showFace=!showFace;updatePreview();
 };
-function drawLips(face) {
-    if (!showLips || !face) return;
-    const w=mouthVideo.videoWidth,h=mouthVideo.videoHeight;
-    const left=Math.min(face[61].x,face[291].x)*w, right=Math.max(face[61].x,face[291].x)*w;
-    const span=right-left;
-    const x=Math.max(0,left-span*.22);
-    const y=Math.max(0,Math.min(face[0].y,(face[2].y+face[0].y)/2)*h);
-    const sw=Math.min(w,right+span*.22)-x;
-    const sh=Math.min(h,Math.max(face[17].y,face[14].y)*h+span*.12)-y;
-    clearLips();
-    if(sw<4 || sh<3)return;
-    const scale=Math.min(lipView.width/sw,lipView.height/sh);
-    lipBrush.save();lipBrush.translate(lipView.width,0);lipBrush.scale(-1,1);
-    lipBrush.drawImage(mouthVideo,x,y,sw,sh,(lipView.width-sw*scale)/2,(lipView.height-sh*scale)/2,sw*scale,sh*scale);
-    lipBrush.restore();
+function drawFaceMirror(face) {
+    if (!showFace) return;
+    const w=mouthVideo.videoWidth, h=mouthVideo.videoHeight;
+    if (!w || !h) return;
+    const cw=faceView.width, ch=faceView.height;
+    let scale=Math.min(cw/w,ch/h), cx=w/2, cy=h/2;
+    if (face) {
+        // Frame the face oval, with room above the forehead and around the chin.
+        // Keep the camera centre fixed unless a face would leave the glass.
+        const outline=[10,338,284,454,397,152,172,234,54,109];
+        let left=w,right=0,top=h,bottom=0;
+        for(const i of outline){
+            const point=face[i];
+            left=Math.min(left,point.x*w);right=Math.max(right,point.x*w);
+            top=Math.min(top,point.y*h);bottom=Math.max(bottom,point.y*h);
+        }
+        const fw=right-left, fh=bottom-top;
+        if(fw>2 && fh>2){
+            const paddedWidth=Math.max(fw*1.65,h*.78*cw/ch);
+            const paddedHeight=Math.max(fh*1.55,h*.78);
+            scale=Math.min(cw/paddedWidth,ch/paddedHeight);
+            const slackX=(cw/scale-fw*1.65)/2, slackY=(ch/scale-fh*1.55)/2;
+            const faceX=(left+right)/2, faceY=(top+bottom)/2-fh*.08;
+            cx=Math.max(faceX-slackX,Math.min(cx,faceX+slackX));
+            cy=Math.max(faceY-slackY,Math.min(cy,faceY+slackY));
+        }
+    }
+    clearMirror();
+    mirrorBrush.save();
+    mirrorBrush.translate(cw/2,ch/2);
+    mirrorBrush.scale(-scale,scale);
+    mirrorBrush.drawImage(mouthVideo,-cx,-cy,w,h);
+    mirrorBrush.restore();
 }
 function stopMouthFrames(){
     if(frameRequest!==null) mouthVideo.cancelVideoFrameCallback(frameRequest);
@@ -231,7 +258,7 @@ function releaseCamera() {
     lastFrame = -1;
     filtered = null;
     facePresent = mouthIsOpen = false;
-    needsClosed=true;showLips=false;updatePreview();
+    needsClosed=true;showFace=false;updatePreview();
     setMascot(false);
 }
 async function downloadBlob(url, signal, progress) {
@@ -293,8 +320,8 @@ function sampleRatio(timestamp) {
     if (mouthVideo.readyState < 2 || !tracker || mouthVideo.currentTime === lastFrame) return undefined;
     lastFrame = mouthVideo.currentTime;
     const face = tracker.detectForVideo(mouthVideo, timestamp).faceLandmarks[0];
+    drawFaceMirror(face);
     if (!face) return null;
-    drawLips(face);
     const distance = (a,b) => Math.hypot((a.x-b.x)*mouthVideo.videoWidth, (a.y-b.y)*mouthVideo.videoHeight);
     return distance(face[13],face[14]) / Math.max(1,distance(face[61],face[291]));
 }
@@ -354,10 +381,10 @@ function cameraUpdate(capturedAt) {
     const label=open ? "张嘴" : "闭嘴";
     if($("mode").textContent!==label)$("mode").textContent=label;
 }
-function loseFace() {
+function loseFace(stalled=false) {
     if (gesture?.owner==="mouth") cancelInput(true);
     facePresent=mouthIsOpen=false;filtered=null;needsClosed=true;
-    setMascot(false);clearLips();$("mode").textContent="寻脸 · 可触屏";
+    setMascot(false);if(stalled)clearMirror();$("mode").textContent="寻脸";
 }
 function newRound() {
     events = chart.notes.map(note=>({...note,status:"ready"}));
@@ -486,7 +513,7 @@ function pauseGame() {
     frozen=now(); state="paused"; stopSound();
     cancelInput(false);
     if(held){ held.status="resumeHold"; held=null; }
-    stopMouthFrames();clearLips();mouthIsOpen=false;needsClosed=true;filtered=null;setMascot(false);
+    stopMouthFrames();clearMirror();mouthIsOpen=false;needsClosed=true;filtered=null;setMascot(false);
     panel("暂停", "石阶上的节拍已停下。", "继续挑战", resumeGame);
 }
 async function resumeGame() {
@@ -755,7 +782,7 @@ function gameLoop(ts) {
         if(state==="playing"){
             if(control==="mouth"){
                 if(!mouthVideo.requestVideoFrameCallback)cameraUpdate(ts);
-                if(facePresent && (!stream?.active || ts-lastFaceFrame>250))loseFace();
+                if(!stream?.active || ts-lastFaceFrame>250)loseFace(true);
             }
             if(gesture?.owner!=="mouth"){acquireHold(t);updateHold(t);}
             for(const event of events){

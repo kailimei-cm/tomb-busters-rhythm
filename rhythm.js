@@ -71,37 +71,55 @@ function setMascot(isOpen) {
     mouthShown = isOpen;
     $("mascot").src = $(isOpen ? "open" : "closed").src;
 }
-const lipView=$("lipView"), lipBrush=lipView.getContext("2d");
-let showLips=false;
-function clearLips(){lipBrush.clearRect(0,0,lipView.width,lipView.height);}
+const faceView=$("faceView"), mirrorBrush=faceView.getContext("2d");
+let showFace=false;
+function clearMirror(){mirrorBrush.clearRect(0,0,faceView.width,faceView.height);}
 function updatePreview(){
     const available=!!stream && control==="mouth";
     $("viewToggle").hidden=!available;
-    $("viewToggle").textContent=showLips ? "切到小熊猫" : "切到嘴部";
-    $("viewToggle").setAttribute("aria-pressed",String(showLips));
-    $("mascot").hidden=available && showLips;
-    lipView.hidden=!$("mascot").hidden;
-    clearLips();
+    $("viewToggle").textContent=showFace ? "切到小熊猫" : "切到全脸";
+    $("viewToggle").setAttribute("aria-pressed",String(showFace));
+    $("mascot").hidden=available && showFace;
+    faceView.hidden=!$("mascot").hidden;
+    clearMirror();
 }
 $("viewToggle").onclick=()=>{
     if(!stream || state!=="playing")return;
-    showLips=!showLips;updatePreview();
+    showFace=!showFace;updatePreview();
 };
-function drawLips(face) {
-    if (!showLips || !face) return;
-    const w=mouthVideo.videoWidth,h=mouthVideo.videoHeight;
-    const left=Math.min(face[61].x,face[291].x)*w, right=Math.max(face[61].x,face[291].x)*w;
-    const span=right-left;
-    const x=Math.max(0,left-span*.22);
-    const y=Math.max(0,Math.min(face[0].y,(face[2].y+face[0].y)/2)*h);
-    const sw=Math.min(w,right+span*.22)-x;
-    const sh=Math.min(h,Math.max(face[17].y,face[14].y)*h+span*.12)-y;
-    clearLips();
-    if(sw<4 || sh<3)return;
-    const scale=Math.min(lipView.width/sw,lipView.height/sh);
-    lipBrush.save();lipBrush.translate(lipView.width,0);lipBrush.scale(-1,1);
-    lipBrush.drawImage(mouthVideo,x,y,sw,sh,(lipView.width-sw*scale)/2,(lipView.height-sh*scale)/2,sw*scale,sh*scale);
-    lipBrush.restore();
+function drawFaceMirror(face) {
+    if (!showFace) return;
+    const w=mouthVideo.videoWidth, h=mouthVideo.videoHeight;
+    if (!w || !h) return;
+    const cw=faceView.width, ch=faceView.height;
+    let scale=Math.min(cw/w,ch/h), cx=w/2, cy=h/2;
+    if (face) {
+        // Frame the face oval, with room above the forehead and around the chin.
+        // Keep the camera centre fixed unless a face would leave the glass.
+        const outline=[10,338,284,454,397,152,172,234,54,109];
+        let left=w,right=0,top=h,bottom=0;
+        for(const i of outline){
+            const point=face[i];
+            left=Math.min(left,point.x*w);right=Math.max(right,point.x*w);
+            top=Math.min(top,point.y*h);bottom=Math.max(bottom,point.y*h);
+        }
+        const fw=right-left, fh=bottom-top;
+        if(fw>2 && fh>2){
+            const paddedWidth=Math.max(fw*1.65,h*.78*cw/ch);
+            const paddedHeight=Math.max(fh*1.55,h*.78);
+            scale=Math.min(cw/paddedWidth,ch/paddedHeight);
+            const slackX=(cw/scale-fw*1.65)/2, slackY=(ch/scale-fh*1.55)/2;
+            const faceX=(left+right)/2, faceY=(top+bottom)/2-fh*.08;
+            cx=Math.max(faceX-slackX,Math.min(cx,faceX+slackX));
+            cy=Math.max(faceY-slackY,Math.min(cy,faceY+slackY));
+        }
+    }
+    clearMirror();
+    mirrorBrush.save();
+    mirrorBrush.translate(cw/2,ch/2);
+    mirrorBrush.scale(-scale,scale);
+    mirrorBrush.drawImage(mouthVideo,-cx,-cy,w,h);
+    mirrorBrush.restore();
 }
 function stopMouthFrames(){
     if(frameRequest!==null) mouthVideo.cancelVideoFrameCallback(frameRequest);
@@ -128,7 +146,7 @@ function releaseCamera() {
     lastFrame = -1;
     filtered = null;
     facePresent = mouthIsOpen = false;
-    needsClosed=true;showLips=false;updatePreview();
+    needsClosed=true;showFace=false;updatePreview();
     setMascot(false);
 }
 async function downloadBlob(url, signal, progress) {
@@ -190,8 +208,8 @@ function sampleRatio(timestamp) {
     if (mouthVideo.readyState < 2 || !tracker || mouthVideo.currentTime === lastFrame) return undefined;
     lastFrame = mouthVideo.currentTime;
     const face = tracker.detectForVideo(mouthVideo, timestamp).faceLandmarks[0];
+    drawFaceMirror(face);
     if (!face) return null;
-    drawLips(face);
     const distance = (a,b) => Math.hypot((a.x-b.x)*mouthVideo.videoWidth, (a.y-b.y)*mouthVideo.videoHeight);
     return distance(face[13],face[14]) / Math.max(1,distance(face[61],face[291]));
 }
@@ -251,10 +269,10 @@ function cameraUpdate(capturedAt) {
     const label=open ? "张嘴" : "闭嘴";
     if($("mode").textContent!==label)$("mode").textContent=label;
 }
-function loseFace() {
+function loseFace(stalled=false) {
     if (gesture?.owner==="mouth") cancelInput(true);
     facePresent=mouthIsOpen=false;filtered=null;needsClosed=true;
-    setMascot(false);clearLips();$("mode").textContent="寻脸 · 可触屏";
+    setMascot(false);if(stalled)clearMirror();$("mode").textContent="寻脸";
 }
 function newRound() {
     events = chart.notes.map(note=>({...note,status:"ready"}));
@@ -383,7 +401,7 @@ function pauseGame() {
     frozen=now(); state="paused"; stopSound();
     cancelInput(false);
     if(held){ held.status="resumeHold"; held=null; }
-    stopMouthFrames();clearLips();mouthIsOpen=false;needsClosed=true;filtered=null;setMascot(false);
+    stopMouthFrames();clearMirror();mouthIsOpen=false;needsClosed=true;filtered=null;setMascot(false);
     panel("暂停", "石阶上的节拍已停下。", "继续挑战", resumeGame);
 }
 async function resumeGame() {
@@ -652,7 +670,7 @@ function gameLoop(ts) {
         if(state==="playing"){
             if(control==="mouth"){
                 if(!mouthVideo.requestVideoFrameCallback)cameraUpdate(ts);
-                if(facePresent && (!stream?.active || ts-lastFaceFrame>250))loseFace();
+                if(!stream?.active || ts-lastFaceFrame>250)loseFace(true);
             }
             if(gesture?.owner!=="mouth"){acquireHold(t);updateHold(t);}
             for(const event of events){
