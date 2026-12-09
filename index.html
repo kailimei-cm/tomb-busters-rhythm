@@ -1,10 +1,11 @@
 <!doctype html>
-<html lang="zh-CN">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="tb-country-endpoint" content="">
 <meta name="theme-color" content="#0a191b">
-<title>云南虫谷 · Tomb Busters</title>
+<title>Bug Valley Rhythm · Tomb Busters</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#071113;color:#f3eede;font:15px/1.45 "Source Sans 3","Microsoft YaHei",system-ui,sans-serif}
 [hidden]{display:none!important}button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
@@ -59,40 +60,47 @@ h1{color:#ffebe0;text-shadow:0 1px #531d21,0 3px 14px #180b0e;letter-spacing:.1e
 .record{border-color:#97696a}.metric strong{color:#fff0e6}.metric small{color:#edd3ca}
 progress{color:#ba726c}progress::-webkit-progress-value{background:#bd7772}
 @media(max-height:570px){.mask-banner{height:34px}}
+.metric small,.record small{text-transform:uppercase}
+h1{font-size:clamp(34px,7vh,54px);letter-spacing:0;text-wrap:balance}
+.action{letter-spacing:.025em;line-height:1.15;padding:6px 12px}
+#viewToggle{width:100%;line-height:1.15}#mode{font-size:clamp(9px,2.5vw,12px)}
+.panel{max-height:100%;overflow-y:auto}.rank-summary{white-space:normal;max-width:120px}
+.record>div{min-width:0;flex:1}.record small{overflow-wrap:anywhere}.result-summary span[data-i18n]{white-space:normal}
+#home{overflow-y:auto;gap:14px}.eyebrow{letter-spacing:.05em}
 </style>
 </head>
 <body>
 <main id="stage">
-<canvas id="scene" aria-label="虫谷石阶，轻触攻击或按住长击"></canvas>
+<canvas id="scene" data-i18n-aria="board" aria-label="Stone path. Tap to attack or press and hold."></canvas>
 <section id="home">
-<header class="intro"><span class="seal" aria-hidden="true">虫<br>谷</span><div><div class="brand">TOMB BUSTERS</div><div class="location">云南 · 虫谷遗迹</div></div></header>
-<div><div class="titleblock"><div class="eyebrow">25 秒节奏挑战</div><h1>虫谷律动</h1><p class="help">蘑菇抵达印圈时，快速张嘴再闭合。<br>遇到拖着紫雾的蘑菇，持续张嘴。</p></div>
-<div class="actions"><button id="mouthStart" disabled class="action primary">开启口型挑战</button><button id="touchStart" disabled class="action">触屏挑战</button></div><small id="bootStatus" role="status">移动版 M4 · 正在加载程序…</small><noscript>请在 Safari 网站设置中启用 JavaScript。</noscript></div>
+<header class="intro"><span class="seal" aria-hidden="true">TB</span><div><div class="brand">TOMB BUSTERS</div><div class="location" data-i18n="location">Yunnan · Bug Valley Ruins</div></div></header>
+<div><div class="titleblock"><div class="eyebrow" data-i18n="challenge">25-second rhythm challenge</div><h1 data-i18n="title">Bug Valley Rhythm</h1><p class="help"><span data-i18n="tapHelp">As a mushroom reaches the ring, quickly open and close your mouth.</span><br><span data-i18n="holdHelp">For mushrooms trailing purple mist, keep your mouth open.</span></p></div>
+<div class="actions"><button id="mouthStart" disabled class="action primary" data-i18n="mouthPlay">Play with camera</button><button id="touchStart" disabled class="action" data-i18n="touchPlay">Play by touch</button></div><small id="bootStatus" role="status" data-i18n="loading">Loading game…</small><noscript>Enable JavaScript in your browser to play.</noscript></div>
 </section>
-<div id="hud" hidden><div class="metrics"><div class="metric"><small>SCORE</small><strong id="score">0</strong></div><div class="metric middle"><small>COMBO</small><strong id="combo">0 · ×1</strong></div><div class="metric timer"><small>TIME</small><strong id="time">25</strong></div><button class="icon" id="pause" aria-label="暂停">Ⅱ</button></div><progress id="progress" max="25" value="0" aria-label="音乐进度"></progress><div id="guide" hidden></div></div>
-<aside id="companion" aria-label="口型镜" hidden>
+<div id="hud" hidden><div class="metrics"><div class="metric"><small data-i18n="score">Score</small><strong id="score">0</strong></div><div class="metric middle"><small data-i18n="combo">Combo</small><strong id="combo">0 · ×1</strong></div><div class="metric timer"><small data-i18n="time">Time</small><strong id="time">25</strong></div><button class="icon" id="pause" data-i18n-aria="pause" aria-label="Pause">Ⅱ</button></div><progress id="progress" max="25" value="0" data-i18n-aria="progress" aria-label="Song progress"></progress><div id="guide" hidden></div></div>
+<aside id="companion" data-i18n-aria="mirror" aria-label="Mouth tracking mirror" hidden>
   <div class="mirror"><img class="mirror-frame" src="images/valley_mirror.webp" alt="">
-    <div class="mirror-glass"><img id="mascot" alt="小熊猫口型"><canvas id="faceView" width="224" height="236" aria-label="左右镜像的实时全脸" hidden></canvas></div>
+    <div class="mirror-glass"><img id="mascot" data-i18n-alt="pandaAlt" alt="Red panda mouth gestures"><canvas id="faceView" width="224" height="236" data-i18n-aria="faceAlt" aria-label="Live mirrored face" hidden></canvas></div>
     <div id="mode"></div>
   </div>
-  <button id="viewToggle" type="button" aria-controls="faceView" aria-pressed="false" hidden>切到全脸</button>
+  <button id="viewToggle" type="button" aria-controls="faceView" aria-pressed="false" hidden data-i18n="showFace">Show my face</button>
 </aside><div id="cue"></div>
-<section id="modal" hidden><div class="panel"><div class="caption">TOMB BUSTERS · M4</div><h2 id="modalTitle"></h2><p id="message" role="status"></p><div class="actions"><button class="action primary" id="continue"></button><button class="action" id="back">返回首页</button></div></div></section>
-<section id="results" lang="en" aria-labelledby="resultTitle" hidden>
+<section id="modal" hidden><div class="panel"><div class="caption">TOMB BUSTERS · M4</div><h2 id="modalTitle"></h2><p id="message" role="status"></p><div class="actions"><button class="action primary" id="continue"></button><button class="action" id="back" data-i18n="home">Home</button></div></div></section>
+<section id="results" aria-labelledby="resultTitle" hidden>
   <div class="panel share-card">
     <img class="mask-banner" src="images/seal_mask.webp" alt="">
-    <h2 id="resultTitle">Who dares to challenge me?</h2>
+    <h2 id="resultTitle" data-i18n="inviteTitle">Who dares to challenge me?</h2>
     <div class="result-summary">
-      <div>I scored: <span><strong id="finalScore">0</strong> points</span></div>
-      <div class="rank-summary" aria-live="polite">Rank <strong id="finalRank">…</strong><small id="rankScope">On this device</small></div>
+      <div><span data-i18n="iScored">I scored:</span> <span><strong id="finalScore">0</strong> <span data-i18n="points">points</span></span></div>
+      <div class="rank-summary" aria-live="polite"><span data-i18n="rank">Rank</span> <strong id="finalRank">…</strong><small id="rankScope" data-i18n="onDevice">On this device</small></div>
     </div>
     <div class="record" id="record"></div>
     <div class="actions">
-      <button class="action primary" id="share">Invited friends to play</button>
-      <button class="action" id="retry">Try Again</button>
+      <button class="action primary" id="share" data-i18n="invite">Invited friends to play</button>
+      <button class="action" id="retry" data-i18n="retry">Try Again</button>
     </div>
-    <small id="shareStatus" role="status" hidden>Invitation copied</small>
-    <textarea id="shareText" readonly hidden aria-label="Copy invitation"></textarea>
+    <small id="shareStatus" role="status" hidden data-i18n="copied">Invitation copied</small>
+    <textarea id="shareText" readonly hidden data-i18n-aria="copyInvite" aria-label="Copy invitation"></textarea>
   </div>
 </section>
 <video id="sensor" playsinline autoplay muted aria-hidden="true"></video>
@@ -100,12 +108,679 @@ progress{color:#ba726c}progress::-webkit-progress-value{background:#bd7772}
 <div hidden id="art"><img id="sealHit" src="images/seal_hit.webp" alt=""><img id="sealMiss" src="images/seal_miss.webp" alt=""><img id="bg" src="images/mobile/bg_rhythm_main.webp" alt=""><img id="hero" src="images/mobile/char_player_main.webp" alt=""><img id="closed" src="images/mobile/mouth_closed.webp" alt=""><img id="open" src="images/mobile/mouth_open.webp" alt=""><img id="mushroom" src="images/mobile/obstacle_normal.webp" alt=""><img id="swing" src="images/attack_strip.webp" alt=""></div>
 <audio id="track" preload="none" src="audio/game_music_25s.mp3"></audio>
 <script>
-window.addEventListener("error",function(event){
+const gameMessages = {
+    en: {
+        "title": "Bug Valley Rhythm",
+        "location": "Yunnan · Bug Valley Ruins",
+        "challenge": "25-second rhythm challenge",
+        "tapHelp": "As a mushroom reaches the ring, quickly open and close your mouth.",
+        "holdHelp": "For mushrooms trailing purple mist, keep your mouth open.",
+        "mouthPlay": "Play with camera",
+        "touchPlay": "Play by touch",
+        "loading": "Loading game…",
+        "ready": "Ready to play",
+        "board": "Stone path. Tap to attack or press and hold.",
+        "score": "Score",
+        "combo": "Combo",
+        "time": "Time",
+        "pause": "Pause",
+        "progress": "Song progress",
+        "mirror": "Mouth tracking mirror",
+        "pandaAlt": "Red panda mouth gestures",
+        "faceAlt": "Live mirrored face",
+        "showFace": "Show my face",
+        "showPanda": "Show panda",
+        "open": "Open",
+        "closed": "Closed",
+        "findFace": "Find face",
+        "touch": "Touch",
+        "home": "Home",
+        "inviteTitle": "Who dares to challenge me?",
+        "iScored": "I scored:",
+        "points": "points",
+        "rank": "Rank",
+        "rankValue": "No.{n}",
+        "onDevice": "On this device",
+        "noHistory": "History unavailable",
+        "invite": "Invited friends to play",
+        "retry": "Try Again",
+        "copied": "Invitation copied",
+        "copyInvite": "Copy invitation",
+        "shareLine": "I scored {n} points in Tomb Busters!",
+        "PERFECT": "Perfect",
+        "GOOD": "Good",
+        "MISS": "Miss",
+        "MAX COMBO": "Max combo",
+        "preparing": "Getting ready",
+        "permission": "Requesting camera access…",
+        "prepareSong": "Loading the music and beatmap…",
+        "connected": "Camera connected. Loading mouth tracking…",
+        "downloading": "Downloading mouth tracking · {n} MB",
+        "initializing": "Starting mouth tracking…",
+        "calibrate": "Look at the camera and close your mouth for half a second.",
+        "calTimeout": "Calibration timed out. Face the camera with your mouth closed or play by touch.",
+        "cameraBlocked": "Camera access is blocked. Allow it in site settings or play by touch.",
+        "noCamera": "No camera found. You can play by touch.",
+        "cameraUnavailable": "Mouth tracking is unavailable. Try using touch controls.",
+        "cameraSlow": "Camera setup timed out. You can play by touch.",
+        "assetsFailed": "Game files could not be loaded. Please try again.",
+        "cameraNotReady": "Camera mode unavailable",
+        "notReady": "Game could not start",
+        "openAudio": "Starting audio",
+        "nativeAudio": "Starting the system audio player…",
+        "noAudio": "Audio unavailable",
+        "silentHint": "Follow the visual beat, or return home and try again.",
+        "playSilent": "Play without sound",
+        "systemAudio": "Use the system player",
+        "startHint": "Tap to start the music and the challenge.",
+        "start": "Start challenge",
+        "paused": "Paused",
+        "pauseHint": "Resume when you’re ready.",
+        "resume": "Resume",
+        "resumeFailed": "Could not resume audio",
+        "resumeHint": "Tap to try playing the music again.",
+        "guideSound": "Tap the steps to attack and enable sound.",
+        "guideMouth": "Open and close to strike. Stay open to hold.",
+        "guideTouch": "Tap to strike. Press and hold for a long hit.",
+        "bootError": "Game error. Reload to try again."
+    },
+    vi: {
+        "title": "Nhịp điệu Thung lũng Côn Trùng",
+        "location": "Vân Nam · Tàn tích Thung lũng Côn Trùng",
+        "challenge": "Thử thách nhịp điệu 25 giây",
+        "tapHelp": "Khi nấm đến vòng tròn, hãy há rồi khép miệng thật nhanh.",
+        "holdHelp": "Giữ miệng mở khi gặp nấm có đuôi sương tím.",
+        "mouthPlay": "Chơi bằng camera",
+        "touchPlay": "Chơi bằng cảm ứng",
+        "loading": "Đang tải trò chơi…",
+        "ready": "Sẵn sàng chơi",
+        "board": "Đường đá. Chạm để đánh nhanh hoặc nhấn giữ để đánh dài.",
+        "score": "Điểm",
+        "combo": "Liên kích",
+        "time": "Thời gian",
+        "pause": "Tạm dừng",
+        "progress": "Tiến độ bài nhạc",
+        "mirror": "Gương theo dõi khẩu hình",
+        "pandaAlt": "Khẩu hình gấu trúc đỏ",
+        "faceAlt": "Hình khuôn mặt phản chiếu trực tiếp",
+        "showFace": "Hiện mặt tôi",
+        "showPanda": "Hiện gấu trúc đỏ",
+        "open": "Mở",
+        "closed": "Khép",
+        "findFace": "Tìm mặt",
+        "touch": "Chạm",
+        "home": "Trang chủ",
+        "inviteTitle": "Ai dám thách đấu với tôi?",
+        "iScored": "Tôi đạt:",
+        "points": "điểm",
+        "rank": "Hạng",
+        "rankValue": "{n}",
+        "onDevice": "Trên thiết bị này",
+        "noHistory": "Không có lịch sử",
+        "invite": "Mời bạn bè chơi",
+        "retry": "Chơi lại",
+        "copied": "Đã sao chép lời mời",
+        "copyInvite": "Sao chép lời mời",
+        "shareLine": "Tôi đạt {n} điểm trong Tomb Busters!",
+        "PERFECT": "Hoàn hảo",
+        "GOOD": "Tốt",
+        "MISS": "Trượt",
+        "MAX COMBO": "Liên kích cao nhất",
+        "preparing": "Đang chuẩn bị",
+        "permission": "Đang xin quyền dùng camera…",
+        "prepareSong": "Đang tải nhạc và bản nhịp…",
+        "connected": "Đã kết nối camera. Đang tải bộ nhận diện khẩu hình…",
+        "downloading": "Đang tải bộ nhận diện khẩu hình · {n} MB",
+        "initializing": "Đang khởi động nhận diện khẩu hình…",
+        "calibrate": "Nhìn vào camera và khép miệng trong nửa giây.",
+        "calTimeout": "Hiệu chỉnh quá lâu. Nhìn thẳng vào camera và khép miệng hoặc chơi bằng cảm ứng.",
+        "cameraBlocked": "Quyền dùng camera bị chặn. Hãy cho phép trong cài đặt trang hoặc chơi bằng cảm ứng.",
+        "noCamera": "Không tìm thấy camera. Bạn có thể chơi bằng cảm ứng.",
+        "cameraUnavailable": "Không thể nhận diện khẩu hình. Hãy thử chơi bằng cảm ứng.",
+        "cameraSlow": "Thiết lập camera quá lâu. Bạn có thể chơi bằng cảm ứng.",
+        "assetsFailed": "Không thể tải tệp trò chơi. Vui lòng thử lại.",
+        "cameraNotReady": "Chế độ camera chưa sẵn sàng",
+        "notReady": "Không thể bắt đầu trò chơi",
+        "openAudio": "Đang mở âm thanh",
+        "nativeAudio": "Đang mở trình phát âm thanh của hệ thống…",
+        "noAudio": "Âm thanh không khả dụng",
+        "silentHint": "Theo nhịp trên màn hình hoặc về trang chủ để thử lại.",
+        "playSilent": "Chơi không âm thanh",
+        "systemAudio": "Dùng trình phát của hệ thống",
+        "startHint": "Chạm để bật nhạc và bắt đầu thử thách.",
+        "start": "Bắt đầu thử thách",
+        "paused": "Đã tạm dừng",
+        "pauseHint": "Tiếp tục khi bạn sẵn sàng.",
+        "resume": "Tiếp tục",
+        "resumeFailed": "Không thể phát tiếp âm thanh",
+        "resumeHint": "Chạm để thử phát lại nhạc.",
+        "guideSound": "Chạm bậc đá để đánh và bật âm thanh.",
+        "guideMouth": "Há rồi khép để đánh nhanh. Giữ miệng mở để đánh dài.",
+        "guideTouch": "Chạm để đánh nhanh. Nhấn giữ để đánh dài.",
+        "bootError": "Trò chơi gặp lỗi. Tải lại trang để thử lại."
+    },
+    ms: {
+        "title": "Irama Lembah Serangga",
+        "location": "Yunnan · Runtuhan Lembah Serangga",
+        "challenge": "Cabaran irama 25 saat",
+        "tapHelp": "Apabila cendawan tiba di gelang, buka dan tutup mulut dengan cepat.",
+        "holdHelp": "Biarkan mulut terbuka untuk cendawan yang meninggalkan kabus ungu.",
+        "mouthPlay": "Main dengan kamera",
+        "touchPlay": "Main secara sentuh",
+        "loading": "Memuatkan permainan…",
+        "ready": "Sedia untuk bermain",
+        "board": "Laluan batu. Ketik untuk menyerang atau tekan dan tahan.",
+        "score": "Skor",
+        "combo": "Kombo",
+        "time": "Masa",
+        "pause": "Jeda",
+        "progress": "Kemajuan lagu",
+        "mirror": "Cermin gerakan mulut",
+        "pandaAlt": "Gerakan mulut panda merah",
+        "faceAlt": "Pantulan wajah secara langsung",
+        "showFace": "Papar wajah saya",
+        "showPanda": "Papar panda",
+        "open": "Buka",
+        "closed": "Tutup",
+        "findFace": "Cari wajah",
+        "touch": "Sentuh",
+        "home": "Laman utama",
+        "inviteTitle": "Siapa berani mencabar saya?",
+        "iScored": "Skor saya:",
+        "points": "mata",
+        "rank": "Kedudukan",
+        "rankValue": "{n}",
+        "onDevice": "Pada peranti ini",
+        "noHistory": "Sejarah tidak tersedia",
+        "invite": "Jemput rakan bermain",
+        "retry": "Cuba lagi",
+        "copied": "Jemputan disalin",
+        "copyInvite": "Salin jemputan",
+        "shareLine": "Saya mendapat {n} mata dalam Tomb Busters!",
+        "PERFECT": "Sempurna",
+        "GOOD": "Bagus",
+        "MISS": "Terlepas",
+        "MAX COMBO": "Kombo tertinggi",
+        "preparing": "Sedang bersedia",
+        "permission": "Meminta akses kamera…",
+        "prepareSong": "Memuatkan muzik dan peta irama…",
+        "connected": "Kamera disambungkan. Memuatkan penjejak mulut…",
+        "downloading": "Memuat turun penjejak mulut · {n} MB",
+        "initializing": "Memulakan penjejak mulut…",
+        "calibrate": "Pandang kamera dan tutup mulut selama setengah saat.",
+        "calTimeout": "Penentukuran tamat masa. Pandang kamera dengan mulut tertutup atau main secara sentuh.",
+        "cameraBlocked": "Akses kamera disekat. Benarkan dalam tetapan laman atau main secara sentuh.",
+        "noCamera": "Kamera tidak ditemui. Anda boleh main secara sentuh.",
+        "cameraUnavailable": "Penjejakan mulut tidak tersedia. Cuba kawalan sentuh.",
+        "cameraSlow": "Persediaan kamera tamat masa. Anda boleh main secara sentuh.",
+        "assetsFailed": "Fail permainan gagal dimuatkan. Cuba lagi.",
+        "cameraNotReady": "Mod kamera tidak tersedia",
+        "notReady": "Permainan gagal dimulakan",
+        "openAudio": "Memulakan audio",
+        "nativeAudio": "Memulakan pemain audio sistem…",
+        "noAudio": "Audio tidak tersedia",
+        "silentHint": "Ikut irama pada skrin atau kembali ke laman utama dan cuba lagi.",
+        "playSilent": "Main tanpa bunyi",
+        "systemAudio": "Gunakan pemain sistem",
+        "startHint": "Ketik untuk memulakan muzik dan cabaran.",
+        "start": "Mulakan cabaran",
+        "paused": "Dijeda",
+        "pauseHint": "Sambung apabila anda bersedia.",
+        "resume": "Sambung",
+        "resumeFailed": "Audio gagal disambung",
+        "resumeHint": "Ketik untuk cuba memainkan muzik semula.",
+        "guideSound": "Ketik tangga untuk menyerang dan menghidupkan bunyi.",
+        "guideMouth": "Buka dan tutup mulut untuk menyerang. Kekal terbuka untuk serangan panjang.",
+        "guideTouch": "Ketik untuk menyerang. Tekan dan tahan untuk serangan panjang.",
+        "bootError": "Ralat permainan. Muat semula untuk mencuba lagi."
+    },
+    fil: {
+        "title": "Ritmo ng Lambak ng mga Insekto",
+        "location": "Yunnan · Guho ng Lambak ng mga Insekto",
+        "challenge": "25 segundong hamon sa ritmo",
+        "tapHelp": "Pagdating ng kabute sa bilog, mabilis na ibuka at isara ang bibig.",
+        "holdHelp": "Panatilihing nakabuka ang bibig para sa kabuteng may buntot na lilang usok.",
+        "mouthPlay": "Maglaro gamit ang kamera",
+        "touchPlay": "Maglaro gamit ang pagpindot",
+        "loading": "Nilo-load ang laro…",
+        "ready": "Handa nang maglaro",
+        "board": "Daang bato. Pindutin para umatake o diinan nang matagal.",
+        "score": "Puntos",
+        "combo": "Kombo",
+        "time": "Oras",
+        "pause": "I-pause",
+        "progress": "Usad ng tugtog",
+        "mirror": "Salamin ng galaw ng bibig",
+        "pandaAlt": "Galaw ng bibig ng pulang panda",
+        "faceAlt": "Live na repleksiyon ng mukha",
+        "showFace": "Ipakita ang mukha ko",
+        "showPanda": "Ipakita ang panda",
+        "open": "Bukas",
+        "closed": "Sara",
+        "findFace": "Hanap mukha",
+        "touch": "Pindot",
+        "home": "Simula",
+        "inviteTitle": "Sino ang maglalakas-loob na hamunin ako?",
+        "iScored": "Nakuha ko:",
+        "points": "puntos",
+        "rank": "Ranggo",
+        "rankValue": "{n}",
+        "onDevice": "Sa device na ito",
+        "noHistory": "Walang makuhang tala",
+        "invite": "Mag-imbita ng mga kaibigan",
+        "retry": "Subukan ulit",
+        "copied": "Nakopya ang imbitasyon",
+        "copyInvite": "Kopyahin ang imbitasyon",
+        "shareLine": "Nakakuha ako ng {n} puntos sa Tomb Busters!",
+        "PERFECT": "Perpekto",
+        "GOOD": "Magaling",
+        "MISS": "Mintis",
+        "MAX COMBO": "Pinakamahabang kombo",
+        "preparing": "Naghahanda",
+        "permission": "Humihingi ng pahintulot sa kamera…",
+        "prepareSong": "Nilo-load ang musika at mga kumpas…",
+        "connected": "Nakakonekta na ang kamera. Nilo-load ang pagsubaybay sa bibig…",
+        "downloading": "Dina-download ang pagsubaybay sa bibig · {n} MB",
+        "initializing": "Sinisimulan ang pagsubaybay sa bibig…",
+        "calibrate": "Tumingin sa kamera at isara ang bibig nang kalahating segundo.",
+        "calTimeout": "Naubos ang oras sa pagtukoy ng posisyon. Humarap sa kamera nang nakasara ang bibig o maglaro gamit ang pagpindot.",
+        "cameraBlocked": "Naka-block ang kamera. Payagan ito sa mga setting ng site o maglaro gamit ang pagpindot.",
+        "noCamera": "Walang nakitang kamera. Puwede kang maglaro gamit ang pagpindot.",
+        "cameraUnavailable": "Hindi magamit ang pagsubaybay sa bibig. Subukang maglaro gamit ang pagpindot.",
+        "cameraSlow": "Masyadong matagal ang paghahanda ng kamera. Puwede kang maglaro gamit ang pagpindot.",
+        "assetsFailed": "Hindi ma-load ang mga file ng laro. Subukan ulit.",
+        "cameraNotReady": "Hindi magamit ang kamera",
+        "notReady": "Hindi masimulan ang laro",
+        "openAudio": "Sinisimulan ang tunog",
+        "nativeAudio": "Sinisimulan ang audio player ng device…",
+        "noAudio": "Walang tunog",
+        "silentHint": "Sundan ang ritmo sa screen o bumalik sa simula at subukan ulit.",
+        "playSilent": "Maglaro nang walang tunog",
+        "systemAudio": "Gamitin ang player ng device",
+        "startHint": "Pindutin para simulan ang tugtog at ang hamon.",
+        "start": "Simulan ang hamon",
+        "paused": "Naka-pause",
+        "pauseHint": "Magpatuloy kapag handa ka na.",
+        "resume": "Magpatuloy",
+        "resumeFailed": "Hindi maituloy ang tunog",
+        "resumeHint": "Pindutin para subukang patugtugin muli ang musika.",
+        "guideSound": "Pindutin ang baitang para umatake at buksan ang tunog.",
+        "guideMouth": "Ibuka at isara para umatake. Panatilihing nakabuka para sa mahabang atake.",
+        "guideTouch": "Pindutin para umatake. Diinan para sa mahabang atake.",
+        "bootError": "Nagka-error ang laro. I-reload para subukan ulit."
+    },
+
+    es: {
+        "title": "Ritmo del Valle de los Insectos",
+        "location": "Yunnan · Ruinas del Valle de los Insectos",
+        "challenge": "Desafío de ritmo de 25 segundos",
+        "tapHelp": "Cuando el hongo llegue al círculo, abre y cierra la boca rápidamente.",
+        "holdHelp": "Mantén la boca abierta para los hongos con una estela de niebla morada.",
+        "mouthPlay": "Jugar con cámara",
+        "touchPlay": "Jugar con toques",
+        "loading": "Cargando el juego…",
+        "ready": "Todo listo",
+        "board": "Camino de piedra. Toca para atacar o mantén pulsado.",
+        "score": "Puntos",
+        "combo": "Combo",
+        "time": "Tiempo",
+        "pause": "Pausa",
+        "progress": "Progreso de la canción",
+        "mirror": "Espejo de movimientos de la boca",
+        "pandaAlt": "Gestos del panda rojo",
+        "faceAlt": "Reflejo del rostro en directo",
+        "showFace": "Ver mi rostro",
+        "showPanda": "Ver el panda",
+        "open": "Abierta",
+        "closed": "Cerrada",
+        "findFace": "Busca rostro",
+        "touch": "Toque",
+        "home": "Inicio",
+        "inviteTitle": "¿Quién se atreve a desafiarme?",
+        "iScored": "Conseguí:",
+        "points": "puntos",
+        "rank": "Puesto",
+        "rankValue": "{n}",
+        "onDevice": "En este dispositivo",
+        "noHistory": "Historial no disponible",
+        "invite": "Invitar a mis amigos",
+        "retry": "Volver a intentar",
+        "copied": "Invitación copiada",
+        "copyInvite": "Copiar invitación",
+        "shareLine": "¡Conseguí {n} puntos en Tomb Busters!",
+        "PERFECT": "Perfecto",
+        "GOOD": "Bien",
+        "MISS": "Fallo",
+        "MAX COMBO": "Combo máximo",
+        "preparing": "Preparando la partida",
+        "permission": "Solicitando acceso a la cámara…",
+        "prepareSong": "Cargando la música y los patrones de ritmo…",
+        "connected": "Cámara conectada. Cargando el seguimiento de la boca…",
+        "downloading": "Descargando el seguimiento de la boca · {n} MB",
+        "initializing": "Iniciando el seguimiento de la boca…",
+        "calibrate": "Mira a la cámara y cierra la boca durante medio segundo.",
+        "calTimeout": "La calibración tardó demasiado. Mira a la cámara con la boca cerrada o juega con toques.",
+        "cameraBlocked": "El acceso a la cámara está bloqueado. Permítelo en los ajustes del sitio o juega con toques.",
+        "noCamera": "No se encontró ninguna cámara. Puedes jugar con toques.",
+        "cameraUnavailable": "El seguimiento de la boca no está disponible. Prueba los controles táctiles.",
+        "cameraSlow": "La cámara tardó demasiado. Puedes jugar con toques.",
+        "assetsFailed": "No se pudieron cargar los archivos del juego. Inténtalo de nuevo.",
+        "cameraNotReady": "Modo cámara no disponible",
+        "notReady": "No se pudo iniciar el juego",
+        "openAudio": "Iniciando el audio",
+        "nativeAudio": "Iniciando el reproductor de audio del sistema…",
+        "noAudio": "Audio no disponible",
+        "silentHint": "Sigue el ritmo en la pantalla o vuelve al inicio para intentarlo de nuevo.",
+        "playSilent": "Jugar sin sonido",
+        "systemAudio": "Usar el reproductor del sistema",
+        "startHint": "Toca para iniciar la música y el desafío.",
+        "start": "Iniciar desafío",
+        "paused": "En pausa",
+        "pauseHint": "Continúa cuando quieras.",
+        "resume": "Continuar",
+        "resumeFailed": "No se pudo reanudar el audio",
+        "resumeHint": "Toca para volver a reproducir la música.",
+        "guideSound": "Toca los escalones para atacar y activar el sonido.",
+        "guideMouth": "Abre y cierra para atacar. Mantén la boca abierta para un golpe largo.",
+        "guideTouch": "Toca para atacar. Mantén pulsado para un golpe largo.",
+        "bootError": "Error del juego. Recarga la página para intentarlo de nuevo."
+    },
+    pt: {
+        "title": "Ritmo do Vale dos Insetos",
+        "location": "Yunnan · Ruínas do Vale dos Insetos",
+        "challenge": "Desafio de ritmo de 25 segundos",
+        "tapHelp": "Quando o cogumelo chegar ao círculo, abra e feche a boca rapidamente.",
+        "holdHelp": "Mantenha a boca aberta para os cogumelos com um rastro de névoa roxa.",
+        "mouthPlay": "Jogar com a câmera",
+        "touchPlay": "Jogar por toque",
+        "loading": "Carregando o jogo…",
+        "ready": "Tudo pronto",
+        "board": "Caminho de pedra. Toque para atacar ou mantenha pressionado.",
+        "score": "Pontos",
+        "combo": "Combo",
+        "time": "Tempo",
+        "pause": "Pausa",
+        "progress": "Progresso da música",
+        "mirror": "Espelho de movimentos da boca",
+        "pandaAlt": "Gestos do panda-vermelho",
+        "faceAlt": "Reflexo do rosto ao vivo",
+        "showFace": "Ver meu rosto",
+        "showPanda": "Ver o panda",
+        "open": "Aberta",
+        "closed": "Fechada",
+        "findFace": "Buscar rosto",
+        "touch": "Toque",
+        "home": "Início",
+        "inviteTitle": "Quem se atreve a me desafiar?",
+        "iScored": "Fiz:",
+        "points": "pontos",
+        "rank": "Posição",
+        "rankValue": "{n}",
+        "onDevice": "Neste dispositivo",
+        "noHistory": "Histórico indisponível",
+        "invite": "Convidar amigos para jogar",
+        "retry": "Tentar novamente",
+        "copied": "Convite copiado",
+        "copyInvite": "Copiar convite",
+        "shareLine": "Fiz {n} pontos em Tomb Busters!",
+        "PERFECT": "Perfeito",
+        "GOOD": "Bom",
+        "MISS": "Erro",
+        "MAX COMBO": "Combo máximo",
+        "preparing": "Preparando a partida",
+        "permission": "Solicitando acesso à câmera…",
+        "prepareSong": "Carregando a música e o mapa de notas…",
+        "connected": "Câmera conectada. Carregando o rastreamento da boca…",
+        "downloading": "Baixando o rastreamento da boca · {n} MB",
+        "initializing": "Iniciando o rastreamento da boca…",
+        "calibrate": "Olhe para a câmera e feche a boca por meio segundo.",
+        "calTimeout": "A calibração demorou demais. Olhe para a câmera com a boca fechada ou jogue por toque.",
+        "cameraBlocked": "O acesso à câmera está bloqueado. Permita nas configurações do site ou jogue por toque.",
+        "noCamera": "Nenhuma câmera encontrada. Você pode jogar por toque.",
+        "cameraUnavailable": "O rastreamento da boca está indisponível. Tente jogar por toque.",
+        "cameraSlow": "A câmera demorou demais. Você pode jogar por toque.",
+        "assetsFailed": "Não foi possível carregar os arquivos do jogo. Tente novamente.",
+        "cameraNotReady": "Modo câmera indisponível",
+        "notReady": "Não foi possível iniciar o jogo",
+        "openAudio": "Iniciando o áudio",
+        "nativeAudio": "Iniciando o reprodutor de áudio do sistema…",
+        "noAudio": "Áudio indisponível",
+        "silentHint": "Siga o ritmo na tela ou volte ao início e tente novamente.",
+        "playSilent": "Jogar sem som",
+        "systemAudio": "Usar o reprodutor do sistema",
+        "startHint": "Toque para iniciar a música e o desafio.",
+        "start": "Iniciar desafio",
+        "paused": "Em pausa",
+        "pauseHint": "Continue quando quiser.",
+        "resume": "Continuar",
+        "resumeFailed": "Não foi possível retomar o áudio",
+        "resumeHint": "Toque para tentar reproduzir a música novamente.",
+        "guideSound": "Toque nos degraus para atacar e ativar o som.",
+        "guideMouth": "Abra e feche para atacar. Mantenha a boca aberta para um golpe longo.",
+        "guideTouch": "Toque para atacar. Mantenha pressionado para um golpe longo.",
+        "bootError": "Erro no jogo. Recarregue a página para tentar novamente."
+    },
+    id: {
+        "title": "Irama Lembah Serangga",
+        "location": "Yunnan · Reruntuhan Lembah Serangga",
+        "challenge": "Tantangan irama 25 detik",
+        "tapHelp": "Saat jamur mencapai lingkaran, segera buka lalu tutup mulut.",
+        "holdHelp": "Biarkan mulut terbuka saat jamur berekor kabut ungu datang.",
+        "mouthPlay": "Main dengan kamera",
+        "touchPlay": "Main dengan sentuhan",
+        "loading": "Memuat permainan…",
+        "ready": "Siap bermain",
+        "board": "Jalur batu. Ketuk untuk menyerang atau tekan dan tahan.",
+        "score": "Skor",
+        "combo": "Kombo",
+        "time": "Waktu",
+        "pause": "Jeda",
+        "progress": "Progres lagu",
+        "mirror": "Cermin gerak mulut",
+        "pandaAlt": "Gerak mulut panda merah",
+        "faceAlt": "Pantulan wajah langsung",
+        "showFace": "Tampilkan wajah",
+        "showPanda": "Tampilkan panda",
+        "open": "Terbuka",
+        "closed": "Tertutup",
+        "findFace": "Cari wajah",
+        "touch": "Sentuh",
+        "home": "Beranda",
+        "inviteTitle": "Siapa berani menantangku?",
+        "iScored": "Skorku:",
+        "points": "poin",
+        "rank": "Peringkat",
+        "rankValue": "{n}",
+        "onDevice": "Di perangkat ini",
+        "noHistory": "Riwayat tidak tersedia",
+        "invite": "Ajak teman bermain",
+        "retry": "Coba lagi",
+        "copied": "Undangan disalin",
+        "copyInvite": "Salin undangan",
+        "shareLine": "Aku mendapat {n} poin di Tomb Busters!",
+        "PERFECT": "Sempurna",
+        "GOOD": "Bagus",
+        "MISS": "Meleset",
+        "MAX COMBO": "Kombo tertinggi",
+        "preparing": "Bersiap",
+        "permission": "Meminta akses kamera…",
+        "prepareSong": "Memuat musik dan pola ketukan…",
+        "connected": "Kamera terhubung. Memuat pelacak gerak mulut…",
+        "downloading": "Mengunduh pelacak gerak mulut · {n} MB",
+        "initializing": "Memulai pelacak gerak mulut…",
+        "calibrate": "Tatap kamera dan tutup mulut selama setengah detik.",
+        "calTimeout": "Kalibrasi terlalu lama. Tatap kamera dengan mulut tertutup atau main dengan sentuhan.",
+        "cameraBlocked": "Akses kamera diblokir. Izinkan di setelan situs atau main dengan sentuhan.",
+        "noCamera": "Kamera tidak ditemukan. Kamu bisa main dengan sentuhan.",
+        "cameraUnavailable": "Pelacak gerak mulut tidak tersedia. Coba kontrol sentuh.",
+        "cameraSlow": "Penyiapan kamera terlalu lama. Kamu bisa main dengan sentuhan.",
+        "assetsFailed": "File permainan gagal dimuat. Coba lagi.",
+        "cameraNotReady": "Mode kamera tidak tersedia",
+        "notReady": "Permainan gagal dimulai",
+        "openAudio": "Memulai audio",
+        "nativeAudio": "Memulai pemutar audio sistem…",
+        "noAudio": "Audio tidak tersedia",
+        "silentHint": "Ikuti irama di layar atau kembali ke beranda dan coba lagi.",
+        "playSilent": "Main tanpa suara",
+        "systemAudio": "Gunakan pemutar sistem",
+        "startHint": "Ketuk untuk memulai musik dan tantangan.",
+        "start": "Mulai tantangan",
+        "paused": "Dijeda",
+        "pauseHint": "Lanjutkan jika sudah siap.",
+        "resume": "Lanjutkan",
+        "resumeFailed": "Audio gagal dilanjutkan",
+        "resumeHint": "Ketuk untuk mencoba memutar musik lagi.",
+        "guideSound": "Ketuk tangga untuk menyerang dan menyalakan suara.",
+        "guideMouth": "Buka lalu tutup mulut untuk menyerang. Tetap terbuka untuk serangan panjang.",
+        "guideTouch": "Ketuk untuk menyerang. Tekan dan tahan untuk serangan panjang.",
+        "bootError": "Terjadi kesalahan. Muat ulang untuk mencoba lagi."
+    },
+    th: {
+        "title": "จังหวะแห่งหุบเขาแมลง",
+        "location": "ยูนนาน · ซากโบราณแห่งหุบเขาแมลง",
+        "challenge": "ท้าจังหวะ 25 วินาที",
+        "tapHelp": "เมื่อเห็ดมาถึงวง ให้รีบอ้าปากแล้วหุบปาก",
+        "holdHelp": "ถ้าเห็ดมีหมอกสีม่วงลากตามมา ให้อ้าปากค้างไว้",
+        "mouthPlay": "เล่นด้วยกล้อง",
+        "touchPlay": "เล่นด้วยการแตะ",
+        "loading": "กำลังโหลดเกม…",
+        "ready": "พร้อมเล่น",
+        "board": "ทางเดินหิน แตะเพื่อโจมตีหรือกดค้าง",
+        "score": "คะแนน",
+        "combo": "คอมโบ",
+        "time": "เวลา",
+        "pause": "หยุดพัก",
+        "progress": "ความคืบหน้าของเพลง",
+        "mirror": "กระจกติดตามการขยับปาก",
+        "pandaAlt": "ท่าปากของแพนด้าแดง",
+        "faceAlt": "ภาพสะท้อนใบหน้าแบบสด",
+        "showFace": "ดูหน้าฉัน",
+        "showPanda": "ดูแพนด้า",
+        "open": "อ้าปาก",
+        "closed": "หุบปาก",
+        "findFace": "หาใบหน้า",
+        "touch": "แตะ",
+        "home": "หน้าแรก",
+        "inviteTitle": "ใครกล้าท้าฉันบ้าง?",
+        "iScored": "ฉันทำได้",
+        "points": "คะแนน",
+        "rank": "อันดับ",
+        "rankValue": "{n}",
+        "onDevice": "ในอุปกรณ์นี้",
+        "noHistory": "ไม่พบประวัติ",
+        "invite": "ชวนเพื่อนมาเล่น",
+        "retry": "ลองอีกครั้ง",
+        "copied": "คัดลอกคำเชิญแล้ว",
+        "copyInvite": "คัดลอกคำเชิญ",
+        "shareLine": "ฉันทำได้ {n} คะแนนใน Tomb Busters!",
+        "PERFECT": "เป๊ะ",
+        "GOOD": "ดี",
+        "MISS": "พลาด",
+        "MAX COMBO": "คอมโบสูงสุด",
+        "preparing": "กำลังเตรียมเกม",
+        "permission": "กำลังขออนุญาตใช้กล้อง…",
+        "prepareSong": "กำลังโหลดเพลงและจังหวะ…",
+        "connected": "เชื่อมต่อกล้องแล้ว กำลังโหลดระบบติดตามปาก…",
+        "downloading": "กำลังดาวน์โหลดระบบติดตามปาก · {n} MB",
+        "initializing": "กำลังเริ่มระบบติดตามปาก…",
+        "calibrate": "มองกล้องแล้วหุบปากประมาณครึ่งวินาที",
+        "calTimeout": "ปรับเทียบไม่ทันเวลา หันหน้าเข้ากล้องแล้วหุบปาก หรือเล่นด้วยการแตะ",
+        "cameraBlocked": "สิทธิ์กล้องถูกปิดอยู่ อนุญาตในการตั้งค่าเว็บไซต์หรือเล่นด้วยการแตะ",
+        "noCamera": "ไม่พบกล้อง คุณเล่นด้วยการแตะได้",
+        "cameraUnavailable": "ระบบติดตามปากไม่พร้อมใช้งาน ลองเล่นด้วยการแตะ",
+        "cameraSlow": "เตรียมกล้องไม่ทันเวลา คุณเล่นด้วยการแตะได้",
+        "assetsFailed": "โหลดไฟล์เกมไม่ได้ โปรดลองอีกครั้ง",
+        "cameraNotReady": "โหมดกล้องไม่พร้อม",
+        "notReady": "เริ่มเกมไม่ได้",
+        "openAudio": "กำลังเปิดเสียง",
+        "nativeAudio": "กำลังเริ่มเครื่องเล่นเสียงของระบบ…",
+        "noAudio": "เล่นเสียงไม่ได้",
+        "silentHint": "เล่นตามจังหวะบนหน้าจอ หรือกลับหน้าแรกเพื่อลองใหม่",
+        "playSilent": "เล่นแบบไม่มีเสียง",
+        "systemAudio": "ใช้เครื่องเล่นของระบบ",
+        "startHint": "แตะเพื่อเริ่มเพลงและการท้าจังหวะ",
+        "start": "เริ่มเล่น",
+        "paused": "หยุดชั่วคราว",
+        "pauseHint": "พร้อมแล้วแตะเล่นต่อ",
+        "resume": "เล่นต่อ",
+        "resumeFailed": "เล่นเสียงต่อไม่ได้",
+        "resumeHint": "แตะเพื่อลองเล่นเพลงอีกครั้ง",
+        "guideSound": "แตะบันไดเพื่อโจมตีและเปิดเสียง",
+        "guideMouth": "อ้าแล้วหุบปากเพื่อโจมตี อ้าค้างเพื่อโจมตียาว",
+        "guideTouch": "แตะเพื่อโจมตี กดค้างเพื่อโจมตียาว",
+        "bootError": "เกมเกิดข้อผิดพลาด โหลดหน้าใหม่เพื่อลองอีกครั้ง"
+    },
+};
+
+const GameLocale = (() => {
+    const countries = {
+        vi: "VN", ms: "MY BN", fil: "PH", id: "ID", th: "TH",
+        es: "ES MX AR BO CL CO CR CU DO EC SV GQ GT HN NI PA PY PE PR UY VE",
+        pt: "PT BR AO CV GW MZ ST TL"
+    };
+    const byCountry = new Map(Object.entries(countries).flatMap(([lang, list]) =>
+        list.split(" ").map(country => [country, lang])));
+    const parameters = new WeakMap();
+    let lang = "en";
+    let numbers = new Intl.NumberFormat(lang);
+
+    function text(key, values = {}) {
+        if (key === "number") return numbers.format(values.n);
+        if (key === "pending") return "…";
+        if (key === "unavailable") return "—";
+        return gameMessages[lang][key].replace(/\{n\}/g, () => numbers.format(values.n));
+    }
+    function render(node) {
+        const message = text(node.dataset.i18n, parameters.get(node));
+        if (node.textContent !== message) node.textContent = message;
+    }
+    function label(node, key, values) {
+        if (node.dataset.i18n !== key) node.dataset.i18n = key;
+        if (values) parameters.set(node, values);
+        render(node);
+    }
+    function applyCountry(code) {
+        lang = byCountry.get(String(code).trim().toUpperCase()) || "en";
+        numbers = new Intl.NumberFormat(lang);
+        document.documentElement.lang = lang;
+        document.title = text("title") + " · Tomb Busters";
+        document.querySelectorAll("[data-i18n]").forEach(render);
+        document.querySelectorAll("[data-i18n-aria]").forEach(node => node.setAttribute("aria-label", text(node.dataset.i18nAria)));
+        document.querySelectorAll("[data-i18n-alt]").forEach(node => node.alt = text(node.dataset.i18nAlt));
+    }
+    // The deployment supplies its approved IP-country endpoint. An offline or unconfigured
+    // build starts immediately in English. No IP address or inferred country is persisted.
+    async function detectCountry(endpoint) {
+        if (!endpoint) return;
+        const controller = new AbortController();
+        const timeout = setTimeout(() => controller.abort(), 4000);
+        try {
+            const response = await fetch(endpoint, {
+                signal: controller.signal, credentials: "omit", referrerPolicy: "no-referrer",
+                cache: "no-store", headers: {Accept: "application/json"}
+            });
+            if (response.ok) {
+                const {country} = await response.json();
+                if (typeof country === "string" && /^[a-z]{2}$/i.test(country)) applyCountry(country);
+            }
+        } catch {
+            // Country lookup is optional for audio, camera and play.
+        } finally {
+            clearTimeout(timeout);
+        }
+    }
+    return {text, label, applyCountry, detectCountry, number: n => numbers.format(n)};
+})();
+
+
+</script>
+<script>
+GameLocale.applyCountry(null);
+GameLocale.detectCountry(document.querySelector('meta[name="tb-country-endpoint"]').content);
+window.addEventListener("error", function(event) {
     if (!event.message) return;
-    var status=document.getElementById("bootStatus"), modal=document.getElementById("modal");
-    var detail="M4 · 程序出错："+event.message.slice(0,120);
-    if(!document.getElementById("home").hidden) status.textContent=detail;
-    else if(!modal.hidden) document.getElementById("message").textContent=detail;
+    const target = !document.getElementById("home").hidden ? "bootStatus" : "message";
+    GameLocale.label(document.getElementById(target), "bootError");
 });
 </script>
 <script id="chart" type="application/json">{"audio_file": "audio/game_music_25s.mp3", "duration": 25.0, "bpm": 140, "total_notes": 46, "notes": [{"time": 0.478, "type": "tap", "lane": 0, "strength": 0.985, "phase": "phase1", "spawn_time": -1.122, "hold_duration": 0}, {"time": 1.768, "type": "tap", "lane": 0, "strength": 0.425, "phase": "phase1", "spawn_time": 0.168, "hold_duration": 0}, {"time": 2.193, "type": "hold", "lane": 0, "strength": 0.872, "phase": "phase1", "spawn_time": 0.593, "hold_duration": 0.579}, {"time": 3.048, "type": "tap", "lane": 0, "strength": 0.898, "phase": "phase1", "spawn_time": 1.448, "hold_duration": 0}, {"time": 3.698, "type": "tap", "lane": 0, "strength": 0.423, "phase": "phase1", "spawn_time": 2.098, "hold_duration": 0}, {"time": 4.338, "type": "tap", "lane": 0, "strength": 0.962, "phase": "phase1", "spawn_time": 2.738, "hold_duration": 0}, {"time": 5.623, "type": "tap", "lane": 0, "strength": 0.774, "phase": "phase1", "spawn_time": 4.023, "hold_duration": 0}, {"time": 6.063, "type": "tap", "lane": 0, "strength": 0.482, "phase": "phase1", "spawn_time": 4.463, "hold_duration": 0}, {"time": 6.483, "type": "tap", "lane": 0, "strength": 0.424, "phase": "phase1", "spawn_time": 4.883, "hold_duration": 0}, {"time": 7.133, "type": "tap", "lane": 0, "strength": 0.469, "phase": "phase1", "spawn_time": 5.533, "hold_duration": 0}, {"time": 7.768, "type": "tap", "lane": 0, "strength": 0.841, "phase": "phase1", "spawn_time": 6.168, "hold_duration": 0}, {"time": 8.193, "type": "tap", "lane": 0, "strength": 0.901, "phase": "phase1", "spawn_time": 6.593, "hold_duration": 0}, {"time": 8.628, "type": "tap", "lane": 0, "strength": 0.771, "phase": "phase1", "spawn_time": 7.028, "hold_duration": 0}, {"time": 9.053, "type": "tap", "lane": 0, "strength": 0.965, "phase": "phase1", "spawn_time": 7.453, "hold_duration": 0}, {"time": 9.483, "type": "tap", "lane": 0, "strength": 0.805, "phase": "phase1", "spawn_time": 7.883, "hold_duration": 0}, {"time": 9.908, "type": "hold", "lane": 0, "strength": 0.787, "phase": "phase1", "spawn_time": 8.308, "hold_duration": 0.579}, {"time": 10.763, "type": "tap", "lane": 0, "strength": 0.823, "phase": "phase1", "spawn_time": 9.163, "hold_duration": 0}, {"time": 11.198, "type": "tap", "lane": 0, "strength": 0.83, "phase": "phase1", "spawn_time": 9.598, "hold_duration": 0}, {"time": 11.623, "type": "tap", "lane": 0, "strength": 0.842, "phase": "phase1", "spawn_time": 10.023, "hold_duration": 0}, {"time": 12.058, "type": "tap", "lane": 0, "strength": 0.831, "phase": "phase1", "spawn_time": 10.458, "hold_duration": 0}, {"time": 12.478, "type": "tap", "lane": 0, "strength": 0.989, "phase": "phase1", "spawn_time": 10.878, "hold_duration": 0}, {"time": 12.913, "type": "tap", "lane": 0, "strength": 0.735, "phase": "phase1", "spawn_time": 11.313, "hold_duration": 0}, {"time": 13.338, "type": "tap", "lane": 0, "strength": 0.975, "phase": "phase1", "spawn_time": 11.738, "hold_duration": 0}, {"time": 13.768, "type": "tap", "lane": 0, "strength": 0.766, "phase": "phase1", "spawn_time": 12.168, "hold_duration": 0}, {"time": 14.423, "type": "tap", "lane": 0, "strength": 0.31, "phase": "phase1", "spawn_time": 12.823, "hold_duration": 0}, {"time": 14.843, "type": "hold", "lane": 0, "strength": 0.467, "phase": "phase1", "spawn_time": 13.243, "hold_duration": 0.7}, {"time": 15.908, "type": "tap", "lane": 0, "strength": 0.795, "phase": "phase1", "spawn_time": 14.308, "hold_duration": 0}, {"time": 16.343, "type": "tap", "lane": 0, "strength": 0.696, "phase": "phase1", "spawn_time": 14.743, "hold_duration": 0}, {"time": 16.768, "type": "tap", "lane": 0, "strength": 0.985, "phase": "phase1", "spawn_time": 15.168, "hold_duration": 0}, {"time": 17.198, "type": "tap", "lane": 0, "strength": 0.735, "phase": "phase1", "spawn_time": 15.598, "hold_duration": 0}, {"time": 17.623, "type": "tap", "lane": 0, "strength": 0.96, "phase": "phase1", "spawn_time": 16.023, "hold_duration": 0}, {"time": 18.1, "type": "tap", "lane": 0, "strength": 0.73, "phase": "phase1", "spawn_time": 16.5, "hold_duration": 0}, {"time": 18.478, "type": "tap", "lane": 0, "strength": 0.969, "phase": "phase2", "spawn_time": 16.878, "hold_duration": 0}, {"time": 18.913, "type": "tap", "lane": 0, "strength": 0.783, "phase": "phase2", "spawn_time": 17.313, "hold_duration": 0}, {"time": 19.338, "type": "tap", "lane": 0, "strength": 0.914, "phase": "phase2", "spawn_time": 17.738, "hold_duration": 0}, {"time": 19.768, "type": "tap", "lane": 0, "strength": 0.443, "phase": "phase2", "spawn_time": 18.168, "hold_duration": 0}, {"time": 20.198, "type": "hold", "lane": 0, "strength": 0.459, "phase": "phase2", "spawn_time": 18.598, "hold_duration": 0.579}, {"time": 21.053, "type": "tap", "lane": 0, "strength": 0.976, "phase": "phase2", "spawn_time": 19.453, "hold_duration": 0}, {"time": 21.478, "type": "tap", "lane": 0, "strength": 0.828, "phase": "phase2", "spawn_time": 19.878, "hold_duration": 0}, {"time": 21.908, "type": "tap", "lane": 0, "strength": 0.999, "phase": "phase2", "spawn_time": 20.308, "hold_duration": 0}, {"time": 22.338, "type": "tap", "lane": 0, "strength": 0.501, "phase": "phase2", "spawn_time": 20.738, "hold_duration": 0}, {"time": 22.768, "type": "tap", "lane": 0, "strength": 0.989, "phase": "phase2", "spawn_time": 21.168, "hold_duration": 0}, {"time": 23.198, "type": "tap", "lane": 0, "strength": 0.853, "phase": "phase2", "spawn_time": 21.598, "hold_duration": 0}, {"time": 23.623, "type": "tap", "lane": 0, "strength": 0.911, "phase": "phase2", "spawn_time": 22.023, "hold_duration": 0}, {"time": 24.053, "type": "tap", "lane": 0, "strength": 0.838, "phase": "phase2", "spawn_time": 22.453, "hold_duration": 0}, {"time": 24.478, "type": "tap", "lane": 0, "strength": 0.953, "phase": "phase2", "spawn_time": 22.878, "hold_duration": 0}]}</script>
@@ -128,10 +803,14 @@ let width = 1, height = 1, mouthShown = null;
 let stream, tracker, trackerDownload, lastFrame = -1, frameRequest = null;
 let baseline = .045, filtered = null, mouthIsOpen = false, needsClosed = true, facePresent = false;
 
+const {text:tr, label:setLabel, number:formatNumber}=GameLocale;
+function uiErrorKey(error, fallback) {
+    return Object.hasOwn(gameMessages.en,error.message) ? error.message : fallback;
+}
 function panel(title, message, action, callback) {
-    $("modalTitle").textContent = title;
-    $("message").textContent = message;
-    $("continue").textContent = action;
+    setLabel($("modalTitle"),title);
+    setLabel($("message"),message);
+    setLabel($("continue"),action);
     $("continue").onclick = callback;
     $("modal").hidden = false;
 }
@@ -167,11 +846,11 @@ async function loadAudio() {
             : Uint8Array.from(atob(encoded), char => char.charCodeAt(0)).buffer;
     } else {
         const response = await fetch(url);
-        if (!response.ok) throw Error("音乐读取失败");
+        if (!response.ok) throw Error("assetsFailed");
         bytes = await response.arrayBuffer();
     }
     buffer = await context.decodeAudioData(bytes);
-    if (buffer.duration < 24.95) { buffer = null; throw Error("音乐长度不足"); }
+    if (buffer.duration < 24.95) { buffer = null; throw Error("assetsFailed"); }
 }
 async function loadChart() {
     if (!chart) {
@@ -190,7 +869,7 @@ function clearMirror(){mirrorBrush.clearRect(0,0,faceView.width,faceView.height)
 function updatePreview(){
     const available=!!stream && control==="mouth";
     $("viewToggle").hidden=!available;
-    $("viewToggle").textContent=showFace ? "切到小熊猫" : "切到全脸";
+    setLabel($("viewToggle"),showFace ? "showPanda" : "showFace");
     $("viewToggle").setAttribute("aria-pressed",String(showFace));
     $("mascot").hidden=available && showFace;
     faceView.hidden=!$("mascot").hidden;
@@ -264,7 +943,7 @@ function releaseCamera() {
 }
 async function downloadBlob(url, signal, progress) {
     const response=await fetch(url,{signal});
-    if (!response.ok) throw Error("识别文件读取失败（HTTP "+response.status+"）");
+    if (!response.ok) throw Error("cameraUnavailable");
     if (!response.body?.getReader) return response.blob();
     const reader=response.body.getReader(), parts=[];
     while (true) {
@@ -286,7 +965,7 @@ async function getTracker(token) {
         const tenths=Math.floor(bytes/104857.6);
         if(token===generation && tenths!==displayed){
             displayed=tenths;
-            $("message").textContent="正在下载口型识别组件 · "+(tenths/10).toFixed(1)+" MB";
+            setLabel($("message"),"downloading",{n:tenths/10});
         }
     }
     try {
@@ -298,7 +977,7 @@ async function getTracker(token) {
             downloadBlob(root+"face_landmarker.task",controller.signal,progress)
         ]);
         if(token!==generation) return;
-        $("message").textContent="下载完成，正在初始化口型识别…";
+        setLabel($("message"),"initializing");
         // Some servers transparently decode .gz responses. Check the signature before inflating.
         const prefix=new Uint8Array(await wasm.slice(0,2).arrayBuffer());
         const binary=prefix[0]===31 && prefix[1]===139
@@ -328,22 +1007,22 @@ function sampleRatio(timestamp) {
 }
 async function calibrate(token) {
     if (!navigator.mediaDevices?.getUserMedia) {
-        throw Error("当前浏览器无法调用摄像头，可使用触屏，或在 Safari 中打开此链接。");
+        throw Error("cameraUnavailable");
     }
     const camera = await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:"user",width:{ideal:480},height:{ideal:360},frameRate:{ideal:30,max:60}}});
     if (generation !== token) { camera.getTracks().forEach(t => t.stop()); return; }
     stream = camera;
     mouthVideo.srcObject = stream;
-    $("message").textContent = "已连接摄像头，正在读取识别组件…";
+    setLabel($("message"),"connected");
     await Promise.all([mouthVideo.play(),getTracker(token)]);
     if (generation !== token) return;
-    $("message").textContent = "看向镜头，自然闭嘴约半秒。";
+    setLabel($("message"),"calibrate");
     const samples = [];
     const deadline = performance.now()+20000;
     while (generation === token && samples.length < 7) {
         await new Promise(r => setTimeout(r,65));
         if (generation !== token) return;
-        if(performance.now()>deadline) throw Error("校准超时，请正对镜头并自然闭嘴，或切换触屏。");
+        if(performance.now()>deadline) throw Error("calTimeout");
         const ratio = sampleRatio(performance.now());
         if (ratio != null) samples.push(ratio);
         else if (ratio === null) samples.length = 0;
@@ -362,7 +1041,7 @@ function cameraUpdate(capturedAt) {
     const frameTime=now()-Math.max(0,Math.min(.08,(ts-capturedAt)/1000));
     let ratio;
     try { ratio=sampleRatio(ts); }
-    catch { loseFace(); releaseCamera();control="touch";$("mode").textContent="触屏攻击";return; }
+    catch { loseFace(); releaseCamera();control="touch";setLabel($("mode"),"touch");return; }
     if(ratio===undefined)return;
     lastFaceFrame=ts;
     if(ratio===null){loseFace();return;}
@@ -379,13 +1058,13 @@ function cameraUpdate(capturedAt) {
         }
     }
     if(gesture?.owner==="mouth" && open){acquireHold(frameTime);updateHold(frameTime);}
-    const label=open ? "张嘴" : "闭嘴";
-    if($("mode").textContent!==label)$("mode").textContent=label;
+    const label=open ? "open" : "closed";
+    setLabel($("mode"),label);
 }
 function loseFace(stalled=false) {
     if (gesture?.owner==="mouth") cancelInput(true);
     facePresent=mouthIsOpen=false;filtered=null;needsClosed=true;
-    setMascot(false);if(stalled)clearMirror();$("mode").textContent="寻脸";
+    setMascot(false);if(stalled)clearMirror();setLabel($("mode"),"findFace");
 }
 function newRound() {
     events = chart.notes.map(note=>({...note,status:"ready"}));
@@ -418,7 +1097,7 @@ async function prepareAudio() {
         context.onstatechange = () => {
             if (clockMode==="web" && state==="playing" && context.state!=="running") pauseGame();
         };
-        await bounded(Promise.all([context.resume(),loadAudio()]),8000,"音乐准备超时");
+        await bounded(Promise.all([context.resume(),loadAudio()]),8000,"noAudio");
         return context.state==="running";
     } catch { return false; }
 }
@@ -426,22 +1105,22 @@ function showRound() {
     state="playing";
     $("modal").hidden=true;
     $("hud").hidden=$("companion").hidden=false;
-    $("mode").textContent=control==="mouth" ? "闭嘴" : "触屏攻击";
+    setLabel($("mode"),control==="mouth" ? "closed" : "touch");
     updatePreview();lastFaceFrame=performance.now();startMouthFrames();
     if(document.hidden) pauseGame();
 }
 async function startMedia(token, at) {
     if(token!==generation) return;
     state="loading"; clockMode="media";
-    panel("正在打开音乐","使用系统播放器启动挑战…","返回首页",home);
+    panel("openAudio","nativeAudio","home",home);
     try {
         music.currentTime=Math.max(0,at);
-        await bounded(music.play(),5000,"系统播放器未响应");
+        await bounded(music.play(),5000,"noAudio");
         if(token===generation) showRound();
     } catch {
         if(token!==generation) return;
         music.pause();
-        panel("当前无法播放音乐","可以按画面节拍完成本局，或返回首页重试。","静音试玩",()=>{
+        panel("noAudio","silentHint","playSilent",()=>{
             if(token!==generation) return;
             clockMode="silent";origin=performance.now()/1000-at;showRound();
         });
@@ -449,9 +1128,9 @@ async function startMedia(token, at) {
 }
 function cameraMessage(error) {
     if(error.name==="NotAllowedError" || error.name==="SecurityError")
-        return "摄像头访问受限。可以使用触屏，也可以在浏览器的网站设置中允许相机后重试。";
-    if(error.name==="NotFoundError") return "浏览器没有找到可用摄像头，可以使用触屏继续。";
-    return error.message || "摄像头或口型识别暂时不可用。";
+        return "cameraBlocked";
+    if(error.name==="NotFoundError") return "noCamera";
+    return uiErrorKey(error,"cameraUnavailable");
 }
 async function begin(mode, directTouch=false) {
     const token=++generation;
@@ -459,17 +1138,17 @@ async function begin(mode, directTouch=false) {
     $("home").hidden=$("results").hidden=$("hud").hidden=$("companion").hidden=true;
     $("cue").textContent="";
     const fallback=()=>begin("touch");
-    panel("准备入谷",mode==="mouth" ? "正在请求摄像头权限…" : "正在准备音乐与谱面…",
-        mode==="mouth" ? "直接用触屏玩" : "返回首页",mode==="mouth" ? fallback : home);
+    panel("preparing",mode==="mouth" ? "permission" : "prepareSong",
+        mode==="mouth" ? "touchPlay" : "home",mode==="mouth" ? fallback : home);
     try {
         stopSound();releaseCamera();
         // Both privileged calls start inside the initiating gesture, before awaiting any assets.
-        const camera=mode==="mouth" ? bounded(calibrate(token),180000,"相机或识别组件准备超时，可直接使用触屏。") : Promise.resolve();
+        const camera=mode==="mouth" ? bounded(calibrate(token),180000,"cameraSlow") : Promise.resolve();
         const audio=directTouch ? Promise.resolve(false) : prepareAudio();
         const images=Array.from($("art").querySelectorAll("img"),async img=>{
             if (!img.complete || !img.naturalWidth) await img.decode();
         });
-        const assets=bounded(Promise.all([loadChart(),...images]),60000,"场景素材在一分钟内没有加载完成，请重试。");
+        const assets=bounded(Promise.all([loadChart(),...images]),60000,"assetsFailed");
         const [,webAudio]=await Promise.all([camera,audio,assets]);
         if(token!==generation) return;
         newRound();
@@ -479,14 +1158,14 @@ async function begin(mode, directTouch=false) {
         } else if(webAudio && context.state==="running") {
             clockMode="web";startSound(frozen);showRound();
         } else {
-            panel("音乐已切换到系统播放器","点击开始即播放音乐，蘑菇会随拍点抵达印圈。","开始挑战",()=>startMedia(token,0));
+            panel("systemAudio","startHint","start",()=>startMedia(token,0));
         }
     } catch(error) {
         if(token!==generation) return;
         generation++;state="error";releaseCamera();
-        panel(mode==="mouth" ? "口型挑战未就绪" : "游戏准备未完成",
-            mode==="mouth" ? cameraMessage(error) : error.message,
-            mode==="mouth" ? "使用触屏继续" : "重试",fallback);
+        panel(mode==="mouth" ? "cameraNotReady" : "notReady",
+            mode==="mouth" ? cameraMessage(error) : uiErrorKey(error,"assetsFailed"),
+            mode==="mouth" ? "touchPlay" : "retry",fallback);
     }
 }
 async function enableTouchSound() {
@@ -515,14 +1194,14 @@ function pauseGame() {
     cancelInput(false);
     if(held){ held.status="resumeHold"; held=null; }
     stopMouthFrames();clearMirror();mouthIsOpen=false;needsClosed=true;filtered=null;setMascot(false);
-    panel("暂停", "石阶上的节拍已停下。", "继续挑战", resumeGame);
+    panel("paused", "pauseHint", "resume", resumeGame);
 }
 async function resumeGame() {
     if (state!=="paused") return;
     const token=generation;
     state="resuming";
     try {
-        if(clockMode==="web") await bounded(context.resume(),5000,"音乐恢复超时");
+        if(clockMode==="web") await bounded(context.resume(),5000,"resumeFailed");
         if(token!==generation) return;
         for(const event of events) if(event.status==="resumeHold") {
             event.status="ready"; event.resumeFrom=frozen;
@@ -531,7 +1210,7 @@ async function resumeGame() {
         if(clockMode==="silent") origin=performance.now()/1000-frozen;
         else startSound(frozen);
         showRound();
-    } catch { if(token===generation){ state="paused"; panel("恢复音频失败","点击后重新唤醒音乐。","重试",resumeGame); } }
+    } catch { if(token===generation){ state="paused"; panel("resumeFailed","resumeHint","retry",resumeGame); } }
 }
 function multiplier(){ return 1+Math.min(3,Math.floor(combo/10)); }
 function grade(event, result, t) {
@@ -613,26 +1292,26 @@ function finish() {
     frozen=25;state="result";stopSound();releaseCamera();
     $("hud").hidden=$("companion").hidden=true;$("cue").textContent="";
     $("results").hidden=false;$("shareText").hidden=true;
-    $("finalScore").textContent=score.toLocaleString("en-US");
+    setLabel($("finalScore"),"number",{n:score});
     $("shareStatus").hidden=true;
-    $("finalRank").textContent="…";
-    $("rankScope").textContent="On this device";
+    setLabel($("finalRank"),"pending");
+    setLabel($("rankScope"),"onDevice");
     const token=generation;
     recordDeviceRank(score).then(rank=>{
-        if(token===generation)$("finalRank").textContent="No."+rank;
+        if(token===generation)setLabel($("finalRank"),"rankValue",{n:rank});
     }).catch(()=>{
         if(token!==generation)return;
-        $("finalRank").textContent="—";$("rankScope").textContent="History unavailable";
+        setLabel($("finalRank"),"unavailable");setLabel($("rankScope"),"noHistory");
     });
     $("record").replaceChildren();
     for(const [label,value] of [...Object.entries(counts),["MAX COMBO",best]]) {
         const cell=document.createElement("div"), number=document.createElement("b"), name=document.createElement("small");
-        number.textContent=value;name.textContent=label;cell.append(number,name);$("record").append(cell);
+        setLabel(number,"number",{n:value});setLabel(name,label);cell.append(number,name);$("record").append(cell);
     }
 }
 async function shareScore() {
-    const title="Who dares to challenge me?";
-    const text=title+" I scored "+score.toLocaleString("en-US")+" points in Tomb Busters!";
+    const title=tr("inviteTitle");
+    const text=title+" "+tr("shareLine",{n:score});
     const data={title,text};
     if(/^https?:$/.test(location.protocol)) data.url=location.href;
     try {
@@ -773,16 +1452,16 @@ function drawFeedback(t){
     if(ready(seal))brush.drawImage(seal,width*.54-size/2,height*.68-age*20-size*.95,size,size*.51);
     brush.fillStyle=verdict.text==="MISS"?"#f2a39e":"#ffe2d8";
     brush.strokeStyle="#4e242c";brush.lineWidth=2.5;
-    brush.strokeText(verdict.text,width*.54,height*.68-age*20);
-    brush.fillText(verdict.text,width*.54,height*.68-age*20);brush.restore();
+    brush.strokeText(tr(verdict.text),width*.54,height*.68-age*20);
+    brush.fillText(tr(verdict.text),width*.54,height*.68-age*20);brush.restore();
 }
 function hud(t) {
-    $("score").textContent=score.toLocaleString("en-US");$("combo").textContent=combo+" · ×"+multiplier();
-    $("time").textContent=Math.max(0,Math.ceil(chart.duration-Math.max(t,0)));
+    $("score").textContent=formatNumber(score);$("combo").textContent=formatNumber(combo)+" · ×"+formatNumber(multiplier());
+    $("time").textContent=formatNumber(Math.max(0,Math.ceil(chart.duration-Math.max(t,0))));
     $("progress").value=Math.max(0,t);
     $("guide").hidden=t>3.1 && !tapForSound;
-    $("guide").textContent=tapForSound ? "触屏直玩 · 轻触石阶开声并攻击" : control==="mouth" ? "快张合 · 短击　张嘴保持 · 长击" : "轻触石阶 · 短击　按住石阶 · 长击";
-    $("cue").textContent=t<0?String(Math.ceil(-t/.54)):"";
+    setLabel($("guide"),tapForSound ? "guideSound" : control==="mouth" ? "guideMouth" : "guideTouch");
+    $("cue").textContent=t<0?formatNumber(Math.ceil(-t/.54)):"";
 }
 function gameLoop(ts) {
     const t=now();
@@ -851,7 +1530,7 @@ if (window.ResizeObserver) new ResizeObserver(resize).observe(canvas);
 else window.addEventListener("resize",resize);
 resize();setMascot(false);requestAnimationFrame(gameLoop);
 $("mouthStart").disabled=$("touchStart").disabled=false;
-$("bootStatus").textContent="移动版 M4 · 可以开始";
+setLabel($("bootStatus"),"ready");
 if (new URLSearchParams(location.search).get("play")==="touch") begin("touch",true);
 
 

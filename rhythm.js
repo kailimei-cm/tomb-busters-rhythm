@@ -16,10 +16,14 @@ let width = 1, height = 1, mouthShown = null;
 let stream, tracker, trackerDownload, lastFrame = -1, frameRequest = null;
 let baseline = .045, filtered = null, mouthIsOpen = false, needsClosed = true, facePresent = false;
 
+const {text:tr, label:setLabel, number:formatNumber}=GameLocale;
+function uiErrorKey(error, fallback) {
+    return Object.hasOwn(gameMessages.en,error.message) ? error.message : fallback;
+}
 function panel(title, message, action, callback) {
-    $("modalTitle").textContent = title;
-    $("message").textContent = message;
-    $("continue").textContent = action;
+    setLabel($("modalTitle"),title);
+    setLabel($("message"),message);
+    setLabel($("continue"),action);
     $("continue").onclick = callback;
     $("modal").hidden = false;
 }
@@ -55,11 +59,11 @@ async function loadAudio() {
             : Uint8Array.from(atob(encoded), char => char.charCodeAt(0)).buffer;
     } else {
         const response = await fetch(url);
-        if (!response.ok) throw Error("音乐读取失败");
+        if (!response.ok) throw Error("assetsFailed");
         bytes = await response.arrayBuffer();
     }
     buffer = await context.decodeAudioData(bytes);
-    if (buffer.duration < 24.95) { buffer = null; throw Error("音乐长度不足"); }
+    if (buffer.duration < 24.95) { buffer = null; throw Error("assetsFailed"); }
 }
 async function loadChart() {
     if (!chart) {
@@ -78,7 +82,7 @@ function clearMirror(){mirrorBrush.clearRect(0,0,faceView.width,faceView.height)
 function updatePreview(){
     const available=!!stream && control==="mouth";
     $("viewToggle").hidden=!available;
-    $("viewToggle").textContent=showFace ? "切到小熊猫" : "切到全脸";
+    setLabel($("viewToggle"),showFace ? "showPanda" : "showFace");
     $("viewToggle").setAttribute("aria-pressed",String(showFace));
     $("mascot").hidden=available && showFace;
     faceView.hidden=!$("mascot").hidden;
@@ -152,7 +156,7 @@ function releaseCamera() {
 }
 async function downloadBlob(url, signal, progress) {
     const response=await fetch(url,{signal});
-    if (!response.ok) throw Error("识别文件读取失败（HTTP "+response.status+"）");
+    if (!response.ok) throw Error("cameraUnavailable");
     if (!response.body?.getReader) return response.blob();
     const reader=response.body.getReader(), parts=[];
     while (true) {
@@ -174,7 +178,7 @@ async function getTracker(token) {
         const tenths=Math.floor(bytes/104857.6);
         if(token===generation && tenths!==displayed){
             displayed=tenths;
-            $("message").textContent="正在下载口型识别组件 · "+(tenths/10).toFixed(1)+" MB";
+            setLabel($("message"),"downloading",{n:tenths/10});
         }
     }
     try {
@@ -186,7 +190,7 @@ async function getTracker(token) {
             downloadBlob(root+"face_landmarker.task",controller.signal,progress)
         ]);
         if(token!==generation) return;
-        $("message").textContent="下载完成，正在初始化口型识别…";
+        setLabel($("message"),"initializing");
         // Some servers transparently decode .gz responses. Check the signature before inflating.
         const prefix=new Uint8Array(await wasm.slice(0,2).arrayBuffer());
         const binary=prefix[0]===31 && prefix[1]===139
@@ -216,22 +220,22 @@ function sampleRatio(timestamp) {
 }
 async function calibrate(token) {
     if (!navigator.mediaDevices?.getUserMedia) {
-        throw Error("当前浏览器无法调用摄像头，可使用触屏，或在 Safari 中打开此链接。");
+        throw Error("cameraUnavailable");
     }
     const camera = await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:"user",width:{ideal:480},height:{ideal:360},frameRate:{ideal:30,max:60}}});
     if (generation !== token) { camera.getTracks().forEach(t => t.stop()); return; }
     stream = camera;
     mouthVideo.srcObject = stream;
-    $("message").textContent = "已连接摄像头，正在读取识别组件…";
+    setLabel($("message"),"connected");
     await Promise.all([mouthVideo.play(),getTracker(token)]);
     if (generation !== token) return;
-    $("message").textContent = "看向镜头，自然闭嘴约半秒。";
+    setLabel($("message"),"calibrate");
     const samples = [];
     const deadline = performance.now()+20000;
     while (generation === token && samples.length < 7) {
         await new Promise(r => setTimeout(r,65));
         if (generation !== token) return;
-        if(performance.now()>deadline) throw Error("校准超时，请正对镜头并自然闭嘴，或切换触屏。");
+        if(performance.now()>deadline) throw Error("calTimeout");
         const ratio = sampleRatio(performance.now());
         if (ratio != null) samples.push(ratio);
         else if (ratio === null) samples.length = 0;
@@ -250,7 +254,7 @@ function cameraUpdate(capturedAt) {
     const frameTime=now()-Math.max(0,Math.min(.08,(ts-capturedAt)/1000));
     let ratio;
     try { ratio=sampleRatio(ts); }
-    catch { loseFace(); releaseCamera();control="touch";$("mode").textContent="触屏攻击";return; }
+    catch { loseFace(); releaseCamera();control="touch";setLabel($("mode"),"touch");return; }
     if(ratio===undefined)return;
     lastFaceFrame=ts;
     if(ratio===null){loseFace();return;}
@@ -267,13 +271,13 @@ function cameraUpdate(capturedAt) {
         }
     }
     if(gesture?.owner==="mouth" && open){acquireHold(frameTime);updateHold(frameTime);}
-    const label=open ? "张嘴" : "闭嘴";
-    if($("mode").textContent!==label)$("mode").textContent=label;
+    const label=open ? "open" : "closed";
+    setLabel($("mode"),label);
 }
 function loseFace(stalled=false) {
     if (gesture?.owner==="mouth") cancelInput(true);
     facePresent=mouthIsOpen=false;filtered=null;needsClosed=true;
-    setMascot(false);if(stalled)clearMirror();$("mode").textContent="寻脸";
+    setMascot(false);if(stalled)clearMirror();setLabel($("mode"),"findFace");
 }
 function newRound() {
     events = chart.notes.map(note=>({...note,status:"ready"}));
@@ -306,7 +310,7 @@ async function prepareAudio() {
         context.onstatechange = () => {
             if (clockMode==="web" && state==="playing" && context.state!=="running") pauseGame();
         };
-        await bounded(Promise.all([context.resume(),loadAudio()]),8000,"音乐准备超时");
+        await bounded(Promise.all([context.resume(),loadAudio()]),8000,"noAudio");
         return context.state==="running";
     } catch { return false; }
 }
@@ -314,22 +318,22 @@ function showRound() {
     state="playing";
     $("modal").hidden=true;
     $("hud").hidden=$("companion").hidden=false;
-    $("mode").textContent=control==="mouth" ? "闭嘴" : "触屏攻击";
+    setLabel($("mode"),control==="mouth" ? "closed" : "touch");
     updatePreview();lastFaceFrame=performance.now();startMouthFrames();
     if(document.hidden) pauseGame();
 }
 async function startMedia(token, at) {
     if(token!==generation) return;
     state="loading"; clockMode="media";
-    panel("正在打开音乐","使用系统播放器启动挑战…","返回首页",home);
+    panel("openAudio","nativeAudio","home",home);
     try {
         music.currentTime=Math.max(0,at);
-        await bounded(music.play(),5000,"系统播放器未响应");
+        await bounded(music.play(),5000,"noAudio");
         if(token===generation) showRound();
     } catch {
         if(token!==generation) return;
         music.pause();
-        panel("当前无法播放音乐","可以按画面节拍完成本局，或返回首页重试。","静音试玩",()=>{
+        panel("noAudio","silentHint","playSilent",()=>{
             if(token!==generation) return;
             clockMode="silent";origin=performance.now()/1000-at;showRound();
         });
@@ -337,9 +341,9 @@ async function startMedia(token, at) {
 }
 function cameraMessage(error) {
     if(error.name==="NotAllowedError" || error.name==="SecurityError")
-        return "摄像头访问受限。可以使用触屏，也可以在浏览器的网站设置中允许相机后重试。";
-    if(error.name==="NotFoundError") return "浏览器没有找到可用摄像头，可以使用触屏继续。";
-    return error.message || "摄像头或口型识别暂时不可用。";
+        return "cameraBlocked";
+    if(error.name==="NotFoundError") return "noCamera";
+    return uiErrorKey(error,"cameraUnavailable");
 }
 async function begin(mode, directTouch=false) {
     const token=++generation;
@@ -347,17 +351,17 @@ async function begin(mode, directTouch=false) {
     $("home").hidden=$("results").hidden=$("hud").hidden=$("companion").hidden=true;
     $("cue").textContent="";
     const fallback=()=>begin("touch");
-    panel("准备入谷",mode==="mouth" ? "正在请求摄像头权限…" : "正在准备音乐与谱面…",
-        mode==="mouth" ? "直接用触屏玩" : "返回首页",mode==="mouth" ? fallback : home);
+    panel("preparing",mode==="mouth" ? "permission" : "prepareSong",
+        mode==="mouth" ? "touchPlay" : "home",mode==="mouth" ? fallback : home);
     try {
         stopSound();releaseCamera();
         // Both privileged calls start inside the initiating gesture, before awaiting any assets.
-        const camera=mode==="mouth" ? bounded(calibrate(token),180000,"相机或识别组件准备超时，可直接使用触屏。") : Promise.resolve();
+        const camera=mode==="mouth" ? bounded(calibrate(token),180000,"cameraSlow") : Promise.resolve();
         const audio=directTouch ? Promise.resolve(false) : prepareAudio();
         const images=Array.from($("art").querySelectorAll("img"),async img=>{
             if (!img.complete || !img.naturalWidth) await img.decode();
         });
-        const assets=bounded(Promise.all([loadChart(),...images]),60000,"场景素材在一分钟内没有加载完成，请重试。");
+        const assets=bounded(Promise.all([loadChart(),...images]),60000,"assetsFailed");
         const [,webAudio]=await Promise.all([camera,audio,assets]);
         if(token!==generation) return;
         newRound();
@@ -367,14 +371,14 @@ async function begin(mode, directTouch=false) {
         } else if(webAudio && context.state==="running") {
             clockMode="web";startSound(frozen);showRound();
         } else {
-            panel("音乐已切换到系统播放器","点击开始即播放音乐，蘑菇会随拍点抵达印圈。","开始挑战",()=>startMedia(token,0));
+            panel("systemAudio","startHint","start",()=>startMedia(token,0));
         }
     } catch(error) {
         if(token!==generation) return;
         generation++;state="error";releaseCamera();
-        panel(mode==="mouth" ? "口型挑战未就绪" : "游戏准备未完成",
-            mode==="mouth" ? cameraMessage(error) : error.message,
-            mode==="mouth" ? "使用触屏继续" : "重试",fallback);
+        panel(mode==="mouth" ? "cameraNotReady" : "notReady",
+            mode==="mouth" ? cameraMessage(error) : uiErrorKey(error,"assetsFailed"),
+            mode==="mouth" ? "touchPlay" : "retry",fallback);
     }
 }
 async function enableTouchSound() {
@@ -403,14 +407,14 @@ function pauseGame() {
     cancelInput(false);
     if(held){ held.status="resumeHold"; held=null; }
     stopMouthFrames();clearMirror();mouthIsOpen=false;needsClosed=true;filtered=null;setMascot(false);
-    panel("暂停", "石阶上的节拍已停下。", "继续挑战", resumeGame);
+    panel("paused", "pauseHint", "resume", resumeGame);
 }
 async function resumeGame() {
     if (state!=="paused") return;
     const token=generation;
     state="resuming";
     try {
-        if(clockMode==="web") await bounded(context.resume(),5000,"音乐恢复超时");
+        if(clockMode==="web") await bounded(context.resume(),5000,"resumeFailed");
         if(token!==generation) return;
         for(const event of events) if(event.status==="resumeHold") {
             event.status="ready"; event.resumeFrom=frozen;
@@ -419,7 +423,7 @@ async function resumeGame() {
         if(clockMode==="silent") origin=performance.now()/1000-frozen;
         else startSound(frozen);
         showRound();
-    } catch { if(token===generation){ state="paused"; panel("恢复音频失败","点击后重新唤醒音乐。","重试",resumeGame); } }
+    } catch { if(token===generation){ state="paused"; panel("resumeFailed","resumeHint","retry",resumeGame); } }
 }
 function multiplier(){ return 1+Math.min(3,Math.floor(combo/10)); }
 function grade(event, result, t) {
@@ -501,26 +505,26 @@ function finish() {
     frozen=25;state="result";stopSound();releaseCamera();
     $("hud").hidden=$("companion").hidden=true;$("cue").textContent="";
     $("results").hidden=false;$("shareText").hidden=true;
-    $("finalScore").textContent=score.toLocaleString("en-US");
+    setLabel($("finalScore"),"number",{n:score});
     $("shareStatus").hidden=true;
-    $("finalRank").textContent="…";
-    $("rankScope").textContent="On this device";
+    setLabel($("finalRank"),"pending");
+    setLabel($("rankScope"),"onDevice");
     const token=generation;
     recordDeviceRank(score).then(rank=>{
-        if(token===generation)$("finalRank").textContent="No."+rank;
+        if(token===generation)setLabel($("finalRank"),"rankValue",{n:rank});
     }).catch(()=>{
         if(token!==generation)return;
-        $("finalRank").textContent="—";$("rankScope").textContent="History unavailable";
+        setLabel($("finalRank"),"unavailable");setLabel($("rankScope"),"noHistory");
     });
     $("record").replaceChildren();
     for(const [label,value] of [...Object.entries(counts),["MAX COMBO",best]]) {
         const cell=document.createElement("div"), number=document.createElement("b"), name=document.createElement("small");
-        number.textContent=value;name.textContent=label;cell.append(number,name);$("record").append(cell);
+        setLabel(number,"number",{n:value});setLabel(name,label);cell.append(number,name);$("record").append(cell);
     }
 }
 async function shareScore() {
-    const title="Who dares to challenge me?";
-    const text=title+" I scored "+score.toLocaleString("en-US")+" points in Tomb Busters!";
+    const title=tr("inviteTitle");
+    const text=title+" "+tr("shareLine",{n:score});
     const data={title,text};
     if(/^https?:$/.test(location.protocol)) data.url=location.href;
     try {
@@ -661,16 +665,16 @@ function drawFeedback(t){
     if(ready(seal))brush.drawImage(seal,width*.54-size/2,height*.68-age*20-size*.95,size,size*.51);
     brush.fillStyle=verdict.text==="MISS"?"#f2a39e":"#ffe2d8";
     brush.strokeStyle="#4e242c";brush.lineWidth=2.5;
-    brush.strokeText(verdict.text,width*.54,height*.68-age*20);
-    brush.fillText(verdict.text,width*.54,height*.68-age*20);brush.restore();
+    brush.strokeText(tr(verdict.text),width*.54,height*.68-age*20);
+    brush.fillText(tr(verdict.text),width*.54,height*.68-age*20);brush.restore();
 }
 function hud(t) {
-    $("score").textContent=score.toLocaleString("en-US");$("combo").textContent=combo+" · ×"+multiplier();
-    $("time").textContent=Math.max(0,Math.ceil(chart.duration-Math.max(t,0)));
+    $("score").textContent=formatNumber(score);$("combo").textContent=formatNumber(combo)+" · ×"+formatNumber(multiplier());
+    $("time").textContent=formatNumber(Math.max(0,Math.ceil(chart.duration-Math.max(t,0))));
     $("progress").value=Math.max(0,t);
     $("guide").hidden=t>3.1 && !tapForSound;
-    $("guide").textContent=tapForSound ? "触屏直玩 · 轻触石阶开声并攻击" : control==="mouth" ? "快张合 · 短击　张嘴保持 · 长击" : "轻触石阶 · 短击　按住石阶 · 长击";
-    $("cue").textContent=t<0?String(Math.ceil(-t/.54)):"";
+    setLabel($("guide"),tapForSound ? "guideSound" : control==="mouth" ? "guideMouth" : "guideTouch");
+    $("cue").textContent=t<0?formatNumber(Math.ceil(-t/.54)):"";
 }
 function gameLoop(ts) {
     const t=now();
@@ -739,6 +743,6 @@ if (window.ResizeObserver) new ResizeObserver(resize).observe(canvas);
 else window.addEventListener("resize",resize);
 resize();setMascot(false);requestAnimationFrame(gameLoop);
 $("mouthStart").disabled=$("touchStart").disabled=false;
-$("bootStatus").textContent="移动版 M4 · 可以开始";
+setLabel($("bootStatus"),"ready");
 if (new URLSearchParams(location.search).get("play")==="touch") begin("touch",true);
 

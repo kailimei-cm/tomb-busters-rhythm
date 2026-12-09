@@ -1,10 +1,11 @@
 <!doctype html>
-<html lang="zh-CN">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="tb-country-endpoint" content="">
 <meta name="theme-color" content="#0a191b">
-<title>云南虫谷 · Tomb Busters</title>
+<title>Bug Valley Rhythm · Tomb Busters</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#071113;color:#f3eede;font:15px/1.45 "Source Sans 3","Microsoft YaHei",system-ui,sans-serif}
 [hidden]{display:none!important}button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
@@ -59,53 +60,61 @@ h1{color:#ffebe0;text-shadow:0 1px #531d21,0 3px 14px #180b0e;letter-spacing:.1e
 .record{border-color:#97696a}.metric strong{color:#fff0e6}.metric small{color:#edd3ca}
 progress{color:#ba726c}progress::-webkit-progress-value{background:#bd7772}
 @media(max-height:570px){.mask-banner{height:34px}}
+.metric small,.record small{text-transform:uppercase}
+h1{font-size:clamp(34px,7vh,54px);letter-spacing:0;text-wrap:balance}
+.action{letter-spacing:.025em;line-height:1.15;padding:6px 12px}
+#viewToggle{width:100%;line-height:1.15}#mode{font-size:clamp(9px,2.5vw,12px)}
+.panel{max-height:100%;overflow-y:auto}.rank-summary{white-space:normal;max-width:120px}
+.record>div{min-width:0;flex:1}.record small{overflow-wrap:anywhere}.result-summary span[data-i18n]{white-space:normal}
+#home{overflow-y:auto;gap:14px}.eyebrow{letter-spacing:.05em}
 </style>
 </head>
 <body>
 <main id="stage">
-<canvas id="scene" aria-label="虫谷石阶，轻触攻击或按住长击"></canvas>
+<canvas id="scene" data-i18n-aria="board" aria-label="Stone path. Tap to attack or press and hold."></canvas>
 <section id="home">
-<header class="intro"><span class="seal" aria-hidden="true">虫<br>谷</span><div><div class="brand">TOMB BUSTERS</div><div class="location">云南 · 虫谷遗迹</div></div></header>
-<div><div class="titleblock"><div class="eyebrow">25 秒节奏挑战</div><h1>虫谷律动</h1><p class="help">蘑菇抵达印圈时，快速张嘴再闭合。<br>遇到拖着紫雾的蘑菇，持续张嘴。</p></div>
-<div class="actions"><button id="mouthStart" disabled class="action primary">开启口型挑战</button><button id="touchStart" disabled class="action">触屏挑战</button></div><small id="bootStatus" role="status">移动版 M4 · 正在加载程序…</small><noscript>请在 Safari 网站设置中启用 JavaScript。</noscript></div>
+<header class="intro"><span class="seal" aria-hidden="true">TB</span><div><div class="brand">TOMB BUSTERS</div><div class="location" data-i18n="location">Yunnan · Bug Valley Ruins</div></div></header>
+<div><div class="titleblock"><div class="eyebrow" data-i18n="challenge">25-second rhythm challenge</div><h1 data-i18n="title">Bug Valley Rhythm</h1><p class="help"><span data-i18n="tapHelp">As a mushroom reaches the ring, quickly open and close your mouth.</span><br><span data-i18n="holdHelp">For mushrooms trailing purple mist, keep your mouth open.</span></p></div>
+<div class="actions"><button id="mouthStart" disabled class="action primary" data-i18n="mouthPlay">Play with camera</button><button id="touchStart" disabled class="action" data-i18n="touchPlay">Play by touch</button></div><small id="bootStatus" role="status" data-i18n="loading">Loading game…</small><noscript>Enable JavaScript in your browser to play.</noscript></div>
 </section>
-<div id="hud" hidden><div class="metrics"><div class="metric"><small>SCORE</small><strong id="score">0</strong></div><div class="metric middle"><small>COMBO</small><strong id="combo">0 · ×1</strong></div><div class="metric timer"><small>TIME</small><strong id="time">25</strong></div><button class="icon" id="pause" aria-label="暂停">Ⅱ</button></div><progress id="progress" max="25" value="0" aria-label="音乐进度"></progress><div id="guide" hidden></div></div>
-<aside id="companion" aria-label="口型镜" hidden>
+<div id="hud" hidden><div class="metrics"><div class="metric"><small data-i18n="score">Score</small><strong id="score">0</strong></div><div class="metric middle"><small data-i18n="combo">Combo</small><strong id="combo">0 · ×1</strong></div><div class="metric timer"><small data-i18n="time">Time</small><strong id="time">25</strong></div><button class="icon" id="pause" data-i18n-aria="pause" aria-label="Pause">Ⅱ</button></div><progress id="progress" max="25" value="0" data-i18n-aria="progress" aria-label="Song progress"></progress><div id="guide" hidden></div></div>
+<aside id="companion" data-i18n-aria="mirror" aria-label="Mouth tracking mirror" hidden>
   <div class="mirror"><img class="mirror-frame" src="images/valley_mirror.webp" alt="">
-    <div class="mirror-glass"><img id="mascot" alt="小熊猫口型"><canvas id="faceView" width="224" height="236" aria-label="左右镜像的实时全脸" hidden></canvas></div>
+    <div class="mirror-glass"><img id="mascot" data-i18n-alt="pandaAlt" alt="Red panda mouth gestures"><canvas id="faceView" width="224" height="236" data-i18n-aria="faceAlt" aria-label="Live mirrored face" hidden></canvas></div>
     <div id="mode"></div>
   </div>
-  <button id="viewToggle" type="button" aria-controls="faceView" aria-pressed="false" hidden>切到全脸</button>
+  <button id="viewToggle" type="button" aria-controls="faceView" aria-pressed="false" hidden data-i18n="showFace">Show my face</button>
 </aside><div id="cue"></div>
-<section id="modal" hidden><div class="panel"><div class="caption">TOMB BUSTERS · M4</div><h2 id="modalTitle"></h2><p id="message" role="status"></p><div class="actions"><button class="action primary" id="continue"></button><button class="action" id="back">返回首页</button></div></div></section>
-<section id="results" lang="en" aria-labelledby="resultTitle" hidden>
+<section id="modal" hidden><div class="panel"><div class="caption">TOMB BUSTERS · M4</div><h2 id="modalTitle"></h2><p id="message" role="status"></p><div class="actions"><button class="action primary" id="continue"></button><button class="action" id="back" data-i18n="home">Home</button></div></div></section>
+<section id="results" aria-labelledby="resultTitle" hidden>
   <div class="panel share-card">
     <img class="mask-banner" src="images/seal_mask.webp" alt="">
-    <h2 id="resultTitle">Who dares to challenge me?</h2>
+    <h2 id="resultTitle" data-i18n="inviteTitle">Who dares to challenge me?</h2>
     <div class="result-summary">
-      <div>I scored: <span><strong id="finalScore">0</strong> points</span></div>
-      <div class="rank-summary" aria-live="polite">Rank <strong id="finalRank">…</strong><small id="rankScope">On this device</small></div>
+      <div><span data-i18n="iScored">I scored:</span> <span><strong id="finalScore">0</strong> <span data-i18n="points">points</span></span></div>
+      <div class="rank-summary" aria-live="polite"><span data-i18n="rank">Rank</span> <strong id="finalRank">…</strong><small id="rankScope" data-i18n="onDevice">On this device</small></div>
     </div>
     <div class="record" id="record"></div>
     <div class="actions">
-      <button class="action primary" id="share">Invited friends to play</button>
-      <button class="action" id="retry">Try Again</button>
+      <button class="action primary" id="share" data-i18n="invite">Invited friends to play</button>
+      <button class="action" id="retry" data-i18n="retry">Try Again</button>
     </div>
-    <small id="shareStatus" role="status" hidden>Invitation copied</small>
-    <textarea id="shareText" readonly hidden aria-label="Copy invitation"></textarea>
+    <small id="shareStatus" role="status" hidden data-i18n="copied">Invitation copied</small>
+    <textarea id="shareText" readonly hidden data-i18n-aria="copyInvite" aria-label="Copy invitation"></textarea>
   </div>
 </section>
 <video id="sensor" playsinline autoplay muted aria-hidden="true"></video>
 </main>
 <div hidden id="art"><img id="sealHit" src="images/seal_hit.webp" alt=""><img id="sealMiss" src="images/seal_miss.webp" alt=""><img id="bg" src="images/bg_rhythm_main.png" alt=""><img id="hero" src="images/char_player_main.png" alt=""><img id="closed" src="images/mouth_closed.png" alt=""><img id="open" src="images/mouth_open.png" alt=""><img id="mushroom" src="images/obstacle_normal.png" alt=""><img id="swing" src="images/attack_strip.webp" alt=""></div>
 <audio id="track" preload="none" src="audio/game_music_25s.mp3"></audio>
+<script src="localization.js"></script>
 <script>
-window.addEventListener("error",function(event){
+GameLocale.applyCountry(null);
+GameLocale.detectCountry(document.querySelector('meta[name="tb-country-endpoint"]').content);
+window.addEventListener("error", function(event) {
     if (!event.message) return;
-    var status=document.getElementById("bootStatus"), modal=document.getElementById("modal");
-    var detail="M4 · 程序出错："+event.message.slice(0,120);
-    if(!document.getElementById("home").hidden) status.textContent=detail;
-    else if(!modal.hidden) document.getElementById("message").textContent=detail;
+    const target = !document.getElementById("home").hidden ? "bootStatus" : "message";
+    GameLocale.label(document.getElementById(target), "bootError");
 });
 </script>
 <script id="chart" type="application/json"></script>

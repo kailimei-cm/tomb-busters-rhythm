@@ -42,11 +42,12 @@ def main():
     if not strip.exists() or strip.stat().st_mtime < (ART / "attackanimation.mp4").stat().st_mtime:
         make_attack_strip()
     html = (ROOT / "game.html").read_text(encoding="utf-8")
-    script = (ROOT / "rhythm.js").read_text(encoding="utf-8")
+    for filename in ("localization.js", "rhythm.js"):
+        script = (ROOT / filename).read_text(encoding="utf-8")
+        html = html.replace(f'<script src="{filename}"></script>', '<script>\n' + script + '\n</script>')
     chart = json.loads((ROOT / "audio/beatmap.json").read_text(encoding="utf-8-sig"))
     html = html.replace('<script id="chart" type="application/json"></script>',
                         '<script id="chart" type="application/json">' + json.dumps(chart) + '</script>')
-    html = html.replace('<script src="rhythm.js"></script>', '<script>\n' + script + '\n</script>')
     # Preserve PNG coordinate systems used by the canvas while reducing mobile transfers.
     from PIL import Image
     mobile = ART / "mobile"
