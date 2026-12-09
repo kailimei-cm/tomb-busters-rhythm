@@ -1,331 +1,423 @@
 {
   "audio_file": "audio/game_music_25s.mp3",
   "duration": 25.0,
-  "bpm": 128.0,
+  "bpm": 140,
   "total_notes": 46,
-  "transform_time": 18.1,
   "notes": [
     {
-      "time": 0.511,
+      "time": 0.478,
       "type": "special",
       "lane": 0,
       "strength": 0.985,
-      "phase": "phase1"
+      "phase": "phase1",
+      "spawn_time": -1.122,
+      "hold_duration": 0
     },
     {
-      "time": 1.8,
+      "time": 1.768,
       "type": "tap",
       "lane": 0,
       "strength": 0.425,
-      "phase": "phase1"
+      "phase": "phase1",
+      "spawn_time": 0.168,
+      "hold_duration": 0
     },
     {
-      "time": 2.229,
+      "time": 2.193,
       "type": "hold",
       "lane": 0,
       "strength": 0.872,
-      "phase": "phase1"
+      "phase": "phase1",
+      "spawn_time": 0.593,
+      "hold_duration": 0.579
     },
     {
-      "time": 3.088,
+      "time": 3.048,
       "type": "tap",
       "lane": 0,
       "strength": 0.898,
-      "phase": "phase1"
+      "phase": "phase1",
+      "spawn_time": 1.448,
+      "hold_duration": 0
     },
     {
-      "time": 3.727,
+      "time": 3.698,
       "type": "tap",
       "lane": 0,
       "strength": 0.423,
-      "phase": "phase1"
+      "phase": "phase1",
+      "spawn_time": 2.098,
+      "hold_duration": 0
     },
     {
-      "time": 4.377,
+      "time": 4.338,
       "type": "special",
       "lane": 0,
       "strength": 0.962,
-      "phase": "phase1"
+      "phase": "phase1",
+      "spawn_time": 2.738,
+      "hold_duration": 0
     },
     {
-      "time": 5.654,
+      "time": 5.623,
       "type": "tap",
       "lane": 0,
       "strength": 0.774,
-      "phase": "phase1"
+      "phase": "phase1",
+      "spawn_time": 4.023,
+      "hold_duration": 0
     },
     {
-      "time": 6.084,
+      "time": 6.063,
       "type": "tap",
       "lane": 0,
       "strength": 0.482,
-      "phase": "phase1"
+      "phase": "phase1",
+      "spawn_time": 4.463,
+      "hold_duration": 0
     },
     {
-      "time": 6.513,
+      "time": 6.483,
       "type": "tap",
       "lane": 0,
       "strength": 0.424,
-      "phase": "phase1"
+      "phase": "phase1",
+      "spawn_time": 4.883,
+      "hold_duration": 0
     },
     {
-      "time": 7.152,
+      "time": 7.133,
       "type": "tap",
       "lane": 0,
       "strength": 0.469,
-      "phase": "phase1"
+      "phase": "phase1",
+      "spawn_time": 5.533,
+      "hold_duration": 0
     },
     {
-      "time": 7.802,
+      "time": 7.768,
       "type": "tap",
       "lane": 0,
       "strength": 0.841,
-      "phase": "phase1"
+      "phase": "phase1",
+      "spawn_time": 6.168,
+      "hold_duration": 0
     },
     {
-      "time": 8.231,
+      "time": 8.193,
       "type": "tap",
       "lane": 0,
       "strength": 0.901,
-      "phase": "phase1"
+      "phase": "phase1",
+      "spawn_time": 6.593,
+      "hold_duration": 0
     },
     {
-      "time": 8.661,
+      "time": 8.628,
       "type": "tap",
       "lane": 0,
       "strength": 0.771,
-      "phase": "phase1"
+      "phase": "phase1",
+      "spawn_time": 7.028,
+      "hold_duration": 0
     },
     {
-      "time": 9.091,
+      "time": 9.053,
       "type": "special",
       "lane": 0,
       "strength": 0.965,
-      "phase": "phase1"
+      "phase": "phase1",
+      "spawn_time": 7.453,
+      "hold_duration": 0
     },
     {
-      "time": 9.52,
+      "time": 9.483,
       "type": "tap",
       "lane": 0,
       "strength": 0.805,
-      "phase": "phase1"
+      "phase": "phase1",
+      "spawn_time": 7.883,
+      "hold_duration": 0
     },
     {
-      "time": 9.938,
+      "time": 9.908,
       "type": "hold",
       "lane": 0,
       "strength": 0.787,
-      "phase": "phase1"
+      "phase": "phase1",
+      "spawn_time": 8.308,
+      "hold_duration": 0.579
     },
     {
-      "time": 10.797,
+      "time": 10.763,
       "type": "tap",
       "lane": 0,
       "strength": 0.823,
-      "phase": "phase1"
+      "phase": "phase1",
+      "spawn_time": 9.163,
+      "hold_duration": 0
     },
     {
-      "time": 11.227,
+      "time": 11.198,
       "type": "tap",
       "lane": 0,
       "strength": 0.83,
-      "phase": "phase1"
+      "phase": "phase1",
+      "spawn_time": 9.598,
+      "hold_duration": 0
     },
     {
-      "time": 11.656,
+      "time": 11.623,
       "type": "tap",
       "lane": 0,
       "strength": 0.842,
-      "phase": "phase1"
+      "phase": "phase1",
+      "spawn_time": 10.023,
+      "hold_duration": 0
     },
     {
-      "time": 12.086,
+      "time": 12.058,
       "type": "tap",
       "lane": 0,
       "strength": 0.831,
-      "phase": "phase1"
+      "phase": "phase1",
+      "spawn_time": 10.458,
+      "hold_duration": 0
     },
     {
-      "time": 12.516,
+      "time": 12.478,
       "type": "special",
       "lane": 0,
       "strength": 0.989,
-      "phase": "phase1"
+      "phase": "phase1",
+      "spawn_time": 10.878,
+      "hold_duration": 0
     },
     {
-      "time": 12.945,
+      "time": 12.913,
       "type": "tap",
       "lane": 0,
       "strength": 0.735,
-      "phase": "phase1"
+      "phase": "phase1",
+      "spawn_time": 11.313,
+      "hold_duration": 0
     },
     {
-      "time": 13.375,
+      "time": 13.338,
       "type": "special",
       "lane": 0,
       "strength": 0.975,
-      "phase": "phase1"
+      "phase": "phase1",
+      "spawn_time": 11.738,
+      "hold_duration": 0
     },
     {
-      "time": 13.804,
+      "time": 13.768,
       "type": "tap",
       "lane": 0,
       "strength": 0.766,
-      "phase": "phase1"
+      "phase": "phase1",
+      "spawn_time": 12.168,
+      "hold_duration": 0
     },
     {
-      "time": 14.454,
+      "time": 14.423,
       "type": "tap",
       "lane": 0,
       "strength": 0.31,
-      "phase": "phase1"
+      "phase": "phase1",
+      "spawn_time": 12.823,
+      "hold_duration": 0
     },
     {
-      "time": 14.872,
+      "time": 14.843,
       "type": "hold",
       "lane": 0,
       "strength": 0.467,
-      "phase": "phase1"
+      "phase": "phase1",
+      "spawn_time": 13.243,
+      "hold_duration": 0.7
     },
     {
-      "time": 15.94,
+      "time": 15.908,
       "type": "tap",
       "lane": 0,
       "strength": 0.795,
-      "phase": "phase1"
+      "phase": "phase1",
+      "spawn_time": 14.308,
+      "hold_duration": 0
     },
     {
-      "time": 16.37,
+      "time": 16.343,
       "type": "tap",
       "lane": 0,
       "strength": 0.696,
-      "phase": "phase1"
+      "phase": "phase1",
+      "spawn_time": 14.743,
+      "hold_duration": 0
     },
     {
-      "time": 16.8,
+      "time": 16.768,
       "type": "special",
       "lane": 0,
       "strength": 0.985,
-      "phase": "phase1"
+      "phase": "phase1",
+      "spawn_time": 15.168,
+      "hold_duration": 0
     },
     {
-      "time": 17.229,
+      "time": 17.198,
       "type": "tap",
       "lane": 0,
       "strength": 0.735,
-      "phase": "phase1"
+      "phase": "phase1",
+      "spawn_time": 15.598,
+      "hold_duration": 0
     },
     {
-      "time": 17.659,
+      "time": 17.623,
       "type": "tap",
       "lane": 0,
       "strength": 0.96,
-      "phase": "phase1"
+      "phase": "phase1",
+      "spawn_time": 16.023,
+      "hold_duration": 0
     },
     {
-      "time": 18.088,
-      "type": "tap",
+      "time": 18.1,
+      "type": "heavy",
       "lane": 0,
       "strength": 0.73,
-      "phase": "phase1"
+      "phase": "phase1",
+      "spawn_time": 16.5,
+      "hold_duration": 0
     },
     {
-      "time": 18.518,
+      "time": 18.478,
       "type": "special",
       "lane": 0,
       "strength": 0.969,
-      "phase": "phase2"
+      "phase": "phase2",
+      "spawn_time": 16.878,
+      "hold_duration": 0
     },
     {
-      "time": 18.947,
+      "time": 18.913,
       "type": "tap",
       "lane": 0,
       "strength": 0.783,
-      "phase": "phase2"
+      "phase": "phase2",
+      "spawn_time": 17.313,
+      "hold_duration": 0
     },
     {
-      "time": 19.377,
+      "time": 19.338,
       "type": "tap",
       "lane": 0,
       "strength": 0.914,
-      "phase": "phase2"
+      "phase": "phase2",
+      "spawn_time": 17.738,
+      "hold_duration": 0
     },
     {
-      "time": 19.795,
+      "time": 19.768,
       "type": "tap",
       "lane": 0,
       "strength": 0.443,
-      "phase": "phase2"
+      "phase": "phase2",
+      "spawn_time": 18.168,
+      "hold_duration": 0
     },
     {
-      "time": 20.225,
+      "time": 20.198,
       "type": "hold",
       "lane": 0,
       "strength": 0.459,
-      "phase": "phase2"
+      "phase": "phase2",
+      "spawn_time": 18.598,
+      "hold_duration": 0.579
     },
     {
-      "time": 21.084,
+      "time": 21.053,
       "type": "special",
       "lane": 0,
       "strength": 0.976,
-      "phase": "phase2"
+      "phase": "phase2",
+      "spawn_time": 19.453,
+      "hold_duration": 0
     },
     {
-      "time": 21.513,
+      "time": 21.478,
       "type": "tap",
       "lane": 0,
       "strength": 0.828,
-      "phase": "phase2"
+      "phase": "phase2",
+      "spawn_time": 19.878,
+      "hold_duration": 0
     },
     {
-      "time": 21.943,
+      "time": 21.908,
       "type": "special",
       "lane": 0,
       "strength": 0.999,
-      "phase": "phase2"
+      "phase": "phase2",
+      "spawn_time": 20.308,
+      "hold_duration": 0
     },
     {
-      "time": 22.372,
+      "time": 22.338,
       "type": "tap",
       "lane": 0,
       "strength": 0.501,
-      "phase": "phase2"
+      "phase": "phase2",
+      "spawn_time": 20.738,
+      "hold_duration": 0
     },
     {
-      "time": 22.802,
+      "time": 22.768,
       "type": "special",
       "lane": 0,
       "strength": 0.989,
-      "phase": "phase2"
+      "phase": "phase2",
+      "spawn_time": 21.168,
+      "hold_duration": 0
     },
     {
-      "time": 23.232,
+      "time": 23.198,
       "type": "tap",
       "lane": 0,
       "strength": 0.853,
-      "phase": "phase2"
+      "phase": "phase2",
+      "spawn_time": 21.598,
+      "hold_duration": 0
     },
     {
-      "time": 23.661,
+      "time": 23.623,
       "type": "tap",
       "lane": 0,
       "strength": 0.911,
-      "phase": "phase2"
+      "phase": "phase2",
+      "spawn_time": 22.023,
+      "hold_duration": 0
     },
     {
-      "time": 24.091,
+      "time": 24.053,
       "type": "tap",
       "lane": 0,
       "strength": 0.838,
-      "phase": "phase2"
+      "phase": "phase2",
+      "spawn_time": 22.453,
+      "hold_duration": 0
     },
     {
-      "time": 24.509,
+      "time": 24.478,
       "type": "tap",
       "lane": 0,
       "strength": 0.953,
-      "phase": "phase2"
+      "phase": "phase2",
+      "spawn_time": 22.878,
+      "hold_duration": 0
     }
-  ]
+  ],
+  "heavy_time": 18.1
 }

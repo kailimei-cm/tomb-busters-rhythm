@@ -1,0 +1,501 @@
+"use strict";
+const $ = id => document.getElementById(id);
+const canvas = $("scene"), brush = canvas.getContext("2d");
+const mouthVideo = $("sensor");
+const timing = { perfect: .095, good: .18, quick: .34, holdConfirm: .09 };
+let state = "home", generation = 0, control = "touch";
+let context, buffer, chart, source, origin = 0, frozen = -1.6;
+let events = [], clouds = [], score = 0, combo = 0, best = 0, counts = {};
+let gesture = null, held = null, swingAt = -10, swingDuration = .26, verdict = null;
+let heavyPlayed = false;
+let width = 1, height = 1, mouthShown = null;
+let stream, tracker, trackerPromise, lastFrame = -1, lastSample = 0;
+let baseline = .045, filtered = null, mouthIsOpen = false, changeFrames = 0, facePresent = false;
+
+function panel(title, message, action, callback) {
+    $("modalTitle").textContent = title;
+    $("message").textContent = message;
+    $("continue").textContent = action;
+    $("continue").onclick = callback;
+    $("modal").hidden = false;
+}
+function now() {
+    return state === "playing" ? context.currentTime - origin : frozen;
+}
+function stopSound() {
+    if (!source) return;
+    source.stop();
+    source.disconnect();
+    source = null;
+}
+function startSound(at) {
+    stopSound();
+    origin = context.currentTime - at;
+    source = context.createBufferSource();
+    source.buffer = buffer;
+    source.connect(context.destination);
+    source.start(context.currentTime + Math.max(0, -at), Math.max(0, at));
+}
+async function loadAudio() {
+    if (buffer) return;
+    const url = $("track").getAttribute("src");
+    let bytes;
+    if (url.startsWith("data:")) {
+        const encoded = url.slice(url.indexOf(",")+1);
+        bytes = typeof Uint8Array.fromBase64 === "function"
+            ? Uint8Array.fromBase64(encoded).buffer
+            : Uint8Array.from(atob(encoded), char => char.charCodeAt(0)).buffer;
+    } else {
+        const response = await fetch(url);
+        if (!response.ok) throw Error("音乐读取失败");
+        bytes = await response.arrayBuffer();
+    }
+    buffer = await context.decodeAudioData(bytes);
+    if (buffer.duration < 24.95) { buffer = null; throw Error("音乐长度不足"); }
+}
+async function loadChart() {
+    if (!chart) {
+        const embedded = $("chart").textContent.trim();
+        chart = embedded ? JSON.parse(embedded) : await (await fetch("audio/beatmap.json")).json();
+    }
+}
+function setMascot(isOpen) {
+    if (mouthShown === isOpen) return;
+    mouthShown = isOpen;
+    $("mascot").src = $(isOpen ? "open" : "closed").src;
+}
+function releaseCamera() {
+    if (stream) stream.getTracks().forEach(track => track.stop());
+    stream = null;
+    mouthVideo.srcObject = null;
+    lastFrame = -1;
+    filtered = null;
+    facePresent = mouthIsOpen = false;
+    changeFrames = 0;
+    setMascot(false);
+}
+async function getTracker() {
+    if (tracker) return tracker;
+    if (!trackerPromise) trackerPromise = (async () => {
+        const root = "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.18";
+        const { FilesetResolver, FaceLandmarker } = await import(root + "/+esm");
+        const files = await FilesetResolver.forVisionTasks(root + "/wasm");
+        return FaceLandmarker.createFromOptions(files, {
+            baseOptions: {modelAssetPath: "https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task"},
+            runningMode: "VIDEO", numFaces: 1
+        });
+    })();
+    try { tracker = await trackerPromise; return tracker; }
+    finally { trackerPromise = null; }
+}
+function sampleRatio(timestamp) {
+    if (mouthVideo.readyState < 2 || !tracker || mouthVideo.currentTime === lastFrame) return undefined;
+    lastFrame = mouthVideo.currentTime;
+    const face = tracker.detectForVideo(mouthVideo, timestamp).faceLandmarks[0];
+    if (!face) return null;
+    const distance = (a,b) => Math.hypot((a.x-b.x)*mouthVideo.videoWidth, (a.y-b.y)*mouthVideo.videoHeight);
+    return distance(face[13],face[14]) / Math.max(1,distance(face[61],face[291]));
+}
+async function calibrate(token) {
+    const camera = await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:"user",width:320,height:240}});
+    if (generation !== token) { camera.getTracks().forEach(t => t.stop()); return; }
+    stream = camera;
+    mouthVideo.srcObject = stream;
+    await Promise.all([mouthVideo.play(),getTracker()]);
+    if (generation !== token) return;
+    $("message").textContent = "看向镜头，自然闭嘴约半秒。";
+    const samples = [];
+    while (generation === token && samples.length < 7) {
+        await new Promise(r => setTimeout(r,65));
+        if (generation !== token) return;
+        const ratio = sampleRatio(performance.now());
+        if (ratio != null) samples.push(ratio);
+        else if (ratio === null) samples.length = 0;
+    }
+    if (generation === token) {
+        samples.sort((a,b)=>a-b);
+        baseline = Math.min(.18,samples[3]);
+        facePresent = true;
+    }
+}
+function cameraUpdate(ts) {
+    if (!stream || ts-lastSample < 38) return;
+    lastSample = ts;
+    let ratio;
+    try { ratio = sampleRatio(ts); }
+    catch { loseFace(); releaseCamera(); control="touch"; $("mode").textContent="触屏攻击"; return; }
+    if (ratio === undefined) {
+        if (!stream.active || ts - lastFaceFrame > 350) loseFace();
+        return;
+    }
+    lastFaceFrame = ts;
+    if (ratio === null) { loseFace(); return; }
+    facePresent = true;
+    filtered = filtered === null ? ratio : .76*ratio + .24*filtered;
+    const next = mouthIsOpen ? filtered > baseline + .09 : filtered > baseline + .18;
+    changeFrames = next !== mouthIsOpen ? changeFrames+1 : 0;
+    if (changeFrames >= 2) {
+        mouthIsOpen = next;
+        setMascot(next);
+        if (next) press("mouth"); else release("mouth");
+        changeFrames = 0;
+    }
+    $("mode").textContent = next ? "张嘴" : "闭嘴";
+}
+let lastFaceFrame = 0;
+function loseFace() {
+    if (gesture?.owner === "mouth") cancelInput(true);
+    filtered = null;
+    facePresent = mouthIsOpen = false;
+    changeFrames = 0;
+    setMascot(false);
+    $("mode").textContent = "寻脸 · 可触屏";
+}
+function newRound() {
+    events = chart.notes.map(note=>({...note,status:"ready"}));
+    clouds = [];
+    heavyPlayed = false;
+    score = combo = best = 0;
+    counts = {PERFECT:0,GOOD:0,MISS:0};
+    held = gesture = verdict = null;
+    swingAt = -10;
+    frozen = -1.6;
+}
+function home() {
+    generation++;
+    stopSound(); releaseCamera();
+    state="home"; frozen=-1.6; events=[]; clouds=[]; verdict=null; gesture=held=null;
+    $("modal").hidden=$("results").hidden=$("hud").hidden=$("companion").hidden=true;
+    $("cue").textContent="";
+    $("home").hidden=false;
+}
+async function begin(mode) {
+    const token = ++generation;
+    stopSound(); releaseCamera();
+    state="loading"; control=mode;
+    $("home").hidden=$("results").hidden=$("hud").hidden=$("companion").hidden=true;
+    $("cue").textContent="";
+    const fallback=()=>begin("touch");
+    panel("准备入谷",mode==="mouth" ? "请允许使用摄像头，随后自然闭嘴校准。" : "正在准备音乐与谱面…",
+          mode==="mouth" ? "直接用触屏玩" : "返回首页",mode==="mouth" ? fallback : home);
+    let timeout;
+    try {
+        context ||= new (window.AudioContext || window.webkitAudioContext)();
+        context.onstatechange = () => {
+            if (state === "playing" && context.state !== "running") pauseGame();
+        };
+        const wake = context.resume();
+        // Acquire permission from the initiating click. The fallback remains accessible while it is pending.
+        const cameraReady = mode==="mouth" ? Promise.race([
+            calibrate(token),
+            new Promise((_,reject)=>{timeout=setTimeout(()=>reject(Error("识别准备超时")),16000);})
+        ]) : Promise.resolve();
+        const arts = [...$("art").querySelectorAll("img")].map(img=>img.decode());
+        await Promise.all([wake,loadAudio(),loadChart(),cameraReady,...arts]);
+        if (token!==generation) return;
+        newRound();
+        startSound(frozen);
+        state="playing";
+        $("modal").hidden=true;
+        $("hud").hidden=$("companion").hidden=false;
+        $("mode").textContent=mode==="mouth" ? "闭嘴" : "触屏攻击";
+        if(document.hidden || context.state !== "running") pauseGame();
+    } catch(error) {
+        if(token!==generation) return;
+        generation++; releaseCamera(); state="error";
+        const missingCamera = mode==="mouth";
+        panel(missingCamera ? "挑战准备未完成" : "音乐或素材未就绪",
+              (error.message || "读取失败")+"。"+(missingCamera ? "可以直接用触屏继续。" : "请重新打开完整单文件或重试。"),
+              missingCamera ? "使用触屏继续" : "重试", fallback);
+    } finally { clearTimeout(timeout); }
+}
+function pauseGame() {
+    if (state!=="playing") return;
+    frozen=now(); state="paused"; stopSound();
+    cancelInput(false);
+    if(held){ held.status="resumeHold"; held=null; }
+    mouthIsOpen=false; changeFrames=0; filtered=null; setMascot(false);
+    panel("暂停", "石阶上的节拍已停下。", "继续挑战", resumeGame);
+}
+async function resumeGame() {
+    if (state!=="paused") return;
+    const token=generation;
+    state="resuming";
+    try {
+        await context.resume();
+        if(token!==generation) return;
+        for(const event of events) if(event.status==="resumeHold") {
+            event.status="ready"; event.resumeFrom=frozen;
+        }
+        startSound(frozen); state="playing"; $("modal").hidden=true;
+        if(document.hidden || context.state !== "running") pauseGame();
+    } catch { if(token===generation){ state="paused"; panel("恢复音频失败","点击后重新唤醒音乐。","重试",resumeGame); } }
+}
+function multiplier(){ return 1+Math.min(3,Math.floor(combo/10)); }
+function grade(event, result, t) {
+    if(event.status==="done") return;
+    event.status="done"; counts[result]++;
+    verdict={text:result,at:t};
+    if(result==="MISS"){combo=0;return;}
+    combo++;best=Math.max(combo,best);
+    const base=event.type==="heavy"||event.type==="special" ? 600 : event.type==="hold" ? 400 : 300;
+    score+=Math.round(base*(result==="PERFECT"?1:.65)*multiplier());
+    const pos=position(event,t);
+    clouds.push({at:t,x:pos.x/width,y:pos.y/height,size:pos.size/width,heavy:event.type==="heavy"});
+    swingAt=t;swingDuration=event.type==="heavy" ? .43 : .26;
+}
+function nearest(t, accept) {
+    let target, closest=timing.good+.00001;
+    for(const event of events){
+        const delta=Math.abs(t-(event.resumeFrom??event.time));
+        if(event.status==="ready" && accept(event) && delta<closest){closest=delta;target=event;}
+    }
+    return target;
+}
+function tap(t) {
+    swingAt=t;swingDuration=.26;
+    const target=nearest(t,e=>e.type!=="hold");
+    if(target) grade(target,Math.abs(t-target.time)<=timing.perfect?"PERFECT":"GOOD",t);
+}
+function press(owner) {
+    if(state!=="playing" || gesture || now()<-.18) return;
+    const t=now(), target=nearest(t,()=>true);
+    gesture={owner,at:t,holdTarget:target?.type==="hold"?target:null};
+    if(owner!=="mouth" && !gesture.holdTarget) tap(t);
+}
+function acquireHold(t) {
+    const event=gesture?.holdTarget;
+    if(!event || event.status!=="ready" || t-gesture.at<timing.holdConfirm) return;
+    event.status="holding";held=event;
+    event.grade ||= Math.abs(gesture.at-event.time)<=timing.perfect ? "PERFECT":"GOOD";
+    swingAt=t;swingDuration=.3;
+}
+function updateHold(t) {
+    if(!held) return;
+    if(t>=held.time+held.hold_duration) {grade(held,held.grade,t);held=null;}
+}
+function release(owner) {
+    if(state!=="playing" || gesture?.owner!==owner) return;
+    const t=now();
+    acquireHold(t);updateHold(t);
+    if(held){grade(held,"MISS",t);held=null;}
+    else if(owner==="mouth" && !gesture.holdTarget && t-gesture.at<=timing.quick) tap(t);
+    gesture=null;
+}
+function cancelInput(miss) {
+    if(miss && held){grade(held,"MISS",now());held=null;}
+    gesture=null;
+}
+function finish() {
+    frozen=25;state="result";stopSound();releaseCamera();
+    $("hud").hidden=$("companion").hidden=true;$("cue").textContent="";
+    $("results").hidden=false;$("shareText").hidden=true;
+    $("finalScore").textContent=score.toLocaleString("en-US");
+    $("record").replaceChildren();
+    for(const [label,value] of [...Object.entries(counts),["MAX COMBO",best]]) {
+        const cell=document.createElement("div"), number=document.createElement("b"), name=document.createElement("small");
+        number.textContent=value;name.textContent=label;cell.append(number,name);$("record").append(cell);
+    }
+}
+async function shareScore() {
+    const text="I scored "+score+" points in the Tomb Busters Bug Valley Challenge! Can you beat me?";
+    const data={title:"虫谷重击 · Tomb Busters",text};
+    if(/^https?:$/.test(location.protocol)) data.url=location.href;
+    try {
+        if(navigator.share){await navigator.share(data);return;}
+        if(navigator.clipboard){await navigator.clipboard.writeText([text,data.url].filter(Boolean).join(" "));$("share").textContent="战绩已复制";return;}
+    } catch(error){if(error.name==="AbortError")return;}
+    $("shareText").hidden=false;$("shareText").value=[text,data.url].filter(Boolean).join(" ");$("shareText").select();
+}
+
+function resize() {
+    width=canvas.clientWidth;height=canvas.clientHeight;
+    const dpr=Math.min(devicePixelRatio||1,2);
+    canvas.width=Math.round(width*dpr);canvas.height=Math.round(height*dpr);
+    brush.setTransform(dpr,0,0,dpr,0,0);
+}
+function ready(img) { return img.complete && img.naturalWidth>0; }
+function background() {
+    const bg=$("bg");
+    if(!ready(bg)) return;
+    const scale=Math.max(width/bg.width,height/bg.height);
+    const w=bg.width*scale,h=bg.height*scale;
+    brush.drawImage(bg,(width-w)/2,(height-h)/2,w,h);
+}
+function pathAnchor() {
+    const scale=Math.max(width/768,height/1376);
+    return {x:width*.5,y:height*.5+(460-688)*scale};
+}
+function position(event,t) {
+    const anchor=pathAnchor();
+    let u=Math.max(0,(t-event.spawn_time)/(event.time-event.spawn_time));
+    if(event.type==="hold" && (event.status==="holding" || t>=event.time))u=Math.min(1,u);
+    const depth=(Math.exp(2.15*Math.min(u,1.13))-1)/(Math.exp(2.15)-1);
+    return {x:anchor.x+width*.035*depth,y:anchor.y+(height*.77-anchor.y)*depth,
+            size:width*(.027+(event.type==="heavy" ? .245 : .19)*depth)};
+}
+function ellipse(x,y,rx,ry,color,stroke=false) {
+    brush.beginPath();brush.ellipse(x,y,rx,ry,0,0,Math.PI*2);
+    if(stroke){brush.strokeStyle=color;brush.stroke();}else{brush.fillStyle=color;brush.fill();}
+}
+function ring(t) {
+    const x=width*.535,y=height*.77;
+    const pulse=(1+Math.cos(t*Math.PI*2*(chart?.bpm??128)/60))/2;
+    ellipse(x,y,width*.163,width*.037,"rgba(18,26,26,.46)");
+    brush.lineWidth=1.3;
+    ellipse(x,y,width*.158,width*.034,"rgba(223,209,175,"+(.53+.28*pulse)+")",true);
+    ellipse(x,y,width*.135,width*.028,"#9a8478",true);
+    for(const sign of [-1,1]){
+        const edge=x+sign*width*.18;
+        brush.fillStyle="#d1b597";brush.beginPath();brush.moveTo(edge-sign*7,y);
+        brush.lineTo(edge,y-3);brush.lineTo(edge+sign*4,y);brush.lineTo(edge,y+3);brush.closePath();brush.fill();
+    }
+}
+function character(t,menu) {
+    const hero=$("hero"),strip=$("swing");
+    const h=Math.min(height*(menu ? .40 : .33),width*.68);
+    const x=width*(menu ? .29 : .255),y=height*(menu ? .60 : .80);
+    const age=t-swingAt;
+    const wave=!menu && age>=0 && age<swingDuration;
+    const breath=Math.sin(t*3.4)*h*.006;
+    ellipse(x,y+1,h*.17,h*.032,"rgba(5,14,15,.45)");
+    brush.save();brush.translate(x+(wave?Math.sin(age/swingDuration*Math.PI)*width*.07:0),y+breath);
+    brush.scale(-1,1);
+    if(wave && ready(strip)) {
+        const frame=Math.min(7,Math.floor(age/swingDuration*8));
+        brush.drawImage(strip,frame*180,0,180,320,-h*.3,-h*1.035,h*.6,h*1.07);
+    } else if(ready(hero)){
+        brush.drawImage(hero,-h*.36,-h,h*.8,h);
+    }
+    brush.restore();
+}
+// Soft-edged overlapping puffs give the purple spores a volume that expands, curls and clears.
+function puff(x,y,r,alpha,bright) {
+    if(r<.1 || alpha<=0)return;
+    const grad=brush.createRadialGradient(x-r*.15,y-r*.17,0,x,y,r);
+    grad.addColorStop(0,bright?"rgba(220,175,245,"+alpha+")":"rgba(157,97,200,"+alpha+")");
+    grad.addColorStop(.52,"rgba(144,76,181,"+(alpha*.76)+")");
+    grad.addColorStop(1,"rgba(102,55,134,0)");
+    brush.fillStyle=grad;brush.fillRect(x-r,y-r,2*r,2*r);
+}
+function mushroom(x,y,size,opacity=1,squash=1) {
+    const img=$("mushroom");if(!ready(img))return;
+    const w=size*(2-squash),h=size*.80*squash;
+    brush.save();brush.globalAlpha=opacity;
+    ellipse(x,y+1,w*.34,w*.074,"rgba(4,14,15,.52)");
+    brush.drawImage(img,12,26,448,396,x-w*.5,y-h,w,h);
+    brush.restore();
+}
+function obstacle(event,t) {
+    if(event.status==="done" || t<event.spawn_time) return;
+    const {x,y,size}=position(event,t);
+    if(event.type==="hold") {
+        const remain=event.status==="holding"?Math.max(0,1-(t-event.time)/event.hold_duration):1;
+        for(let i=0;i<6*remain;i++){
+            const f=i/6;
+            puff(x+Math.sin(t*6+i)*size*.12,y-size*(.63+f*.86),size*(.33-.1*f),.7-.34*f,true);
+        }
+    }
+    mushroom(x,y,size);
+    if(event.type==="heavy" && t>event.time-.75 && t<event.time){
+        brush.textAlign="center";brush.font="bold 14px 'Songti SC',serif";brush.fillStyle="#f2dcdf";
+        brush.fillText("重 击",x,y-size*.9);
+    }
+}
+function sporeImpact(cloud,t) {
+    const age=t-cloud.at,life=cloud.heavy ? .82 : .55;
+    if(age<0 || age>=life)return;
+    const f=age/life,x=cloud.x*width,y=cloud.y*height,size=cloud.size*width;
+    const flash=Math.max(0,1-age/.15);
+    if(flash>0)mushroom(x,y,size,flash,.76+.24*flash);
+    const count=cloud.heavy?12:8;
+    for(let i=0;i<count;i++) {
+        const angle=i*2.40;
+        const dx=Math.cos(angle)*size*(.12+f*(cloud.heavy ? .84 : .62));
+        const dy=Math.sin(angle)*size*(.09+f*.27)-size*(.42+f*.57);
+        puff(x+dx+Math.sin(f*5+angle)*size*.09,y+dy,size*(.15+f*.32),(.87-.79*f)*(1-f*f),i%3===0);
+    }
+    for(let i=0;i<7;i++){
+        const angle=i*2.72;
+        ellipse(x+Math.cos(angle)*size*f*.81,y-size*.45+Math.sin(angle)*size*f*.30-f*size*.39,
+                size*.014*(1-f),size*.017*(1-f),"rgba(213,157,236,"+(.88*(1-f))+")");
+    }
+}
+function heavyAccent(t) {
+    const age=t-chart.heavy_time;
+    if(age<0 || age>.38)return;
+    const f=age/.38;
+    brush.lineWidth=2*(1-f)+.5;
+    ellipse(width*.535,height*.77,width*(.16+.17*f),width*(.034+.045*f),"rgba(202,155,206,"+(.75*(1-f))+")",true);
+}
+function drawFeedback(t){
+    if(!verdict)return;
+    const age=t-verdict.at;
+    if(age<0 || age>.39)return;
+    brush.save();brush.globalAlpha=Math.min(1,(.39-age)/.13);brush.textAlign="center";
+    brush.font="bold "+Math.round(width*.061)+"px Georgia,serif";brush.shadowBlur=5;brush.shadowColor="#141021";
+    brush.fillStyle=verdict.text==="MISS"?"#edaa99":"#f6e4da";
+    brush.fillText(verdict.text,width*.54,height*.68-age*20);brush.restore();
+}
+function hud(t) {
+    $("score").textContent=score.toLocaleString("en-US");$("combo").textContent=combo+" · ×"+multiplier();
+    $("time").textContent=Math.max(0,Math.ceil(chart.duration-Math.max(t,0)));
+    $("progress").value=Math.max(0,t);
+    $("guide").hidden=t>3.1;
+    $("guide").textContent=control==="mouth" ? "快张合 · 短击　张嘴保持 · 长击" : "轻触石阶 · 短击　按住石阶 · 长击";
+    $("cue").textContent=t<0?String(Math.ceil(-t/.54)):t>=chart.heavy_time && t<chart.heavy_time+.65?"虫谷重击":"";
+}
+function gameLoop(ts) {
+    const t=now();
+    background();
+    if(state==="home" || state==="loading" || state==="error") {
+        character(ts/1000,true);
+    } else {
+        ring(t);
+        if(state==="playing"){
+            if(control==="mouth")cameraUpdate(ts);
+            acquireHold(t);updateHold(t);
+            for(const event of events){
+                if(event.status==="ready" && t>(event.resumeFrom??event.time)+timing.good) grade(event,"MISS",t);
+            }
+            if(t>=chart.heavy_time && !heavyPlayed){
+                heavyPlayed=true;swingAt=t;swingDuration=.41;
+            }
+        }
+        character(t,false);
+        for(let i=events.length-1;i>=0;i--)obstacle(events[i],t);
+        clouds=clouds.filter(cloud=>t-cloud.at<.83);
+        for(const cloud of clouds)sporeImpact(cloud,t);
+        if(chart)heavyAccent(t);
+        drawFeedback(t);
+        if(state==="playing"){
+            hud(t);
+            if(t>=chart.duration) finish();
+        }
+    }
+    requestAnimationFrame(gameLoop);
+}
+$("mouthStart").onclick=()=>begin("mouth");
+$("touchStart").onclick=()=>begin("touch");
+$("pause").onclick=pauseGame;
+$("back").onclick=home;
+$("retry").onclick=()=>{ $("share").textContent="分享战绩 · SHARE";begin(control); };
+$("share").onclick=shareScore;
+canvas.addEventListener("pointerdown",e=>{
+    if(!e.isPrimary || e.button!==0 || state!=="playing")return;
+    canvas.setPointerCapture(e.pointerId);press(e.pointerId);
+});
+canvas.addEventListener("pointerup",e=>release(e.pointerId));
+canvas.addEventListener("pointercancel",e=>{if(gesture?.owner===e.pointerId)cancelInput(true);});
+document.addEventListener("keydown",e=>{
+    if(e.code==="Escape" && state==="playing"){pauseGame();return;}
+    if(!["Space","KeyF","KeyJ"].includes(e.code) || state!=="playing")return;
+    e.preventDefault();if(!e.repeat)press(e.code);
+});
+document.addEventListener("keyup",e=>release(e.code));
+document.addEventListener("visibilitychange",()=>{if(document.hidden)pauseGame();});
+window.addEventListener("pagehide",home);
+window.addEventListener("blur",()=>{if(state==="playing")pauseGame();});
+new ResizeObserver(resize).observe(canvas);
+resize();setMascot(false);requestAnimationFrame(gameLoop);
+
