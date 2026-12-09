@@ -456,11 +456,42 @@ function cancelInput(miss) {
     if(miss && held){grade(held,"MISS",now());held=null;}
     gesture=null;
 }
+// One read/write transaction ranks a finished round and records it across tabs.
+function recordDeviceRank(points) {
+    return new Promise((resolve,reject)=>{
+        const request=indexedDB.open("tomb-busters-rhythm-results",1);
+        request.onupgradeneeded=()=>{
+            const rounds=request.result.createObjectStore("rounds",{autoIncrement:true});
+            rounds.createIndex("points","points");
+        };
+        request.onerror=()=>reject(request.error);
+        request.onsuccess=()=>{
+            const db=request.result;
+            const tx=db.transaction("rounds","readwrite");
+            const rounds=tx.objectStore("rounds");
+            const higher=rounds.index("points").count(IDBKeyRange.lowerBound(points,true));
+            rounds.add({points});
+            tx.oncomplete=()=>{db.close();resolve(higher.result+1);};
+            tx.onabort=()=>{db.close();reject(tx.error);};
+        };
+    });
+}
 function finish() {
+    if(state!=="playing")return;
     frozen=25;state="result";stopSound();releaseCamera();
     $("hud").hidden=$("companion").hidden=true;$("cue").textContent="";
     $("results").hidden=false;$("shareText").hidden=true;
     $("finalScore").textContent=score.toLocaleString("en-US");
+    $("shareStatus").hidden=true;
+    $("finalRank").textContent="…";
+    $("rankScope").textContent="On this device";
+    const token=generation;
+    recordDeviceRank(score).then(rank=>{
+        if(token===generation)$("finalRank").textContent="No."+rank;
+    }).catch(()=>{
+        if(token!==generation)return;
+        $("finalRank").textContent="—";$("rankScope").textContent="History unavailable";
+    });
     $("record").replaceChildren();
     for(const [label,value] of [...Object.entries(counts),["MAX COMBO",best]]) {
         const cell=document.createElement("div"), number=document.createElement("b"), name=document.createElement("small");
@@ -468,12 +499,13 @@ function finish() {
     }
 }
 async function shareScore() {
-    const text="I scored "+score+" points in the Tomb Busters Bug Valley Challenge! Can you beat me?";
-    const data={title:"虫谷律动 · Tomb Busters",text};
+    const title="Who dares to challenge me?";
+    const text=title+" I scored "+score.toLocaleString("en-US")+" points in Tomb Busters!";
+    const data={title,text};
     if(/^https?:$/.test(location.protocol)) data.url=location.href;
     try {
         if(navigator.share){await navigator.share(data);return;}
-        if(navigator.clipboard){await navigator.clipboard.writeText([text,data.url].filter(Boolean).join(" "));$("share").textContent="战绩已复制";return;}
+        if(navigator.clipboard){await navigator.clipboard.writeText([text,data.url].filter(Boolean).join(" "));$("shareStatus").hidden=false;return;}
     } catch(error){if(error.name==="AbortError")return;}
     $("shareText").hidden=false;$("shareText").value=[text,data.url].filter(Boolean).join(" ");$("shareText").select();
 }
@@ -656,7 +688,7 @@ bindStart($("mouthStart"),"mouth");
 bindStart($("touchStart"),"touch");
 $("pause").onclick=pauseGame;
 $("back").onclick=home;
-$("retry").onclick=()=>{ $("share").textContent="分享战绩 · SHARE";begin(control); };
+$("retry").onclick=()=>begin(control);
 $("share").onclick=shareScore;
 canvas.addEventListener("pointerdown",e=>{
     if(!e.isPrimary || e.button!==0 || state!=="playing")return;
