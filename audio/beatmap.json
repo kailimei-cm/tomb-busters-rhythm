@@ -6,7 +6,7 @@
   "notes": [
     {
       "time": 0.478,
-      "type": "special",
+      "type": "tap",
       "lane": 0,
       "strength": 0.985,
       "phase": "phase1",
@@ -51,7 +51,7 @@
     },
     {
       "time": 4.338,
-      "type": "special",
+      "type": "tap",
       "lane": 0,
       "strength": 0.962,
       "phase": "phase1",
@@ -123,7 +123,7 @@
     },
     {
       "time": 9.053,
-      "type": "special",
+      "type": "tap",
       "lane": 0,
       "strength": 0.965,
       "phase": "phase1",
@@ -186,7 +186,7 @@
     },
     {
       "time": 12.478,
-      "type": "special",
+      "type": "tap",
       "lane": 0,
       "strength": 0.989,
       "phase": "phase1",
@@ -204,7 +204,7 @@
     },
     {
       "time": 13.338,
-      "type": "special",
+      "type": "tap",
       "lane": 0,
       "strength": 0.975,
       "phase": "phase1",
@@ -258,7 +258,7 @@
     },
     {
       "time": 16.768,
-      "type": "special",
+      "type": "tap",
       "lane": 0,
       "strength": 0.985,
       "phase": "phase1",
@@ -285,7 +285,7 @@
     },
     {
       "time": 18.1,
-      "type": "heavy",
+      "type": "tap",
       "lane": 0,
       "strength": 0.73,
       "phase": "phase1",
@@ -294,7 +294,7 @@
     },
     {
       "time": 18.478,
-      "type": "special",
+      "type": "tap",
       "lane": 0,
       "strength": 0.969,
       "phase": "phase2",
@@ -339,7 +339,7 @@
     },
     {
       "time": 21.053,
-      "type": "special",
+      "type": "tap",
       "lane": 0,
       "strength": 0.976,
       "phase": "phase2",
@@ -357,7 +357,7 @@
     },
     {
       "time": 21.908,
-      "type": "special",
+      "type": "tap",
       "lane": 0,
       "strength": 0.999,
       "phase": "phase2",
@@ -375,7 +375,7 @@
     },
     {
       "time": 22.768,
-      "type": "special",
+      "type": "tap",
       "lane": 0,
       "strength": 0.989,
       "phase": "phase2",
@@ -418,6 +418,5 @@
       "spawn_time": 22.878,
       "hold_duration": 0
     }
-  ],
-  "heavy_time": 18.1
+  ]
 }

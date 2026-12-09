@@ -63,7 +63,7 @@ def main():
     (ROOT / "index.html").write_bytes(online.encode("utf-8"))
 
     for name in ["bg_rhythm_main.png", "char_player_main.png", "mouth_open.png", "mouth_closed.png",
-                 "obstacle_normal.png", "attack_strip.webp", "game_music_25s.mp3"]:
+                 "obstacle_normal.png", "attack_strip.webp", "seal_mask.webp", "seal_hit.webp", "seal_miss.webp", "game_music_25s.mp3"]:
         path = ("audio/" if name.endswith(".mp3") else "images/") + name
         assert html.count('src="' + path + '"') == 1, path
         encoded = base64.b64encode((ROOT / path).read_bytes()).decode("ascii")

@@ -2,7 +2,7 @@
 const $ = id => document.getElementById(id);
 const canvas = $("scene"), brush = canvas.getContext("2d");
 const mouthVideo = $("sensor");
-const timing = { perfect: .095, good: .18, quick: .34, holdConfirm: .09 };
+const timing = { perfect: .095, good: .18, mouthHold: .22, touchHold: .09 };
 let state = "home", generation = 0, control = "touch";
 let context, buffer, chart, source, origin = 0, frozen = -1.6;
 let clockMode = "web";
@@ -10,10 +10,10 @@ let tapForSound=false, unlockingSound=false, preferMedia=false;
 const music = $("track");
 let events = [], clouds = [], score = 0, combo = 0, best = 0, counts = {};
 let gesture = null, held = null, swingAt = -10, swingDuration = .26, verdict = null;
-let heavyPlayed = false;
+
 let width = 1, height = 1, mouthShown = null;
-let stream, tracker, trackerDownload, lastFrame = -1, lastSample = 0;
-let baseline = .045, filtered = null, mouthIsOpen = false, changeFrames = 0, facePresent = false;
+let stream, tracker, trackerDownload, lastFrame = -1, frameRequest = null;
+let baseline = .045, filtered = null, mouthIsOpen = false, needsClosed = true, facePresent = false;
 
 function panel(title, message, action, callback) {
     $("modalTitle").textContent = title;
@@ -71,7 +71,55 @@ function setMascot(isOpen) {
     mouthShown = isOpen;
     $("mascot").src = $(isOpen ? "open" : "closed").src;
 }
+const lipView=$("lipView"), lipBrush=lipView.getContext("2d");
+let showLips=false;
+function clearLips(){lipBrush.clearRect(0,0,lipView.width,lipView.height);}
+function updatePreview(){
+    const available=!!stream && control==="mouth";
+    $("viewToggle").hidden=!available;
+    $("viewToggle").textContent=showLips ? "切到小熊猫" : "切到嘴部";
+    $("viewToggle").setAttribute("aria-pressed",String(showLips));
+    $("mascot").hidden=available && showLips;
+    lipView.hidden=!$("mascot").hidden;
+    clearLips();
+}
+$("viewToggle").onclick=()=>{
+    if(!stream || state!=="playing")return;
+    showLips=!showLips;updatePreview();
+};
+function drawLips(face) {
+    if (!showLips || !face) return;
+    const w=mouthVideo.videoWidth,h=mouthVideo.videoHeight;
+    const left=Math.min(face[61].x,face[291].x)*w, right=Math.max(face[61].x,face[291].x)*w;
+    const span=right-left;
+    const x=Math.max(0,left-span*.22);
+    const y=Math.max(0,Math.min(face[0].y,(face[2].y+face[0].y)/2)*h);
+    const sw=Math.min(w,right+span*.22)-x;
+    const sh=Math.min(h,Math.max(face[17].y,face[14].y)*h+span*.12)-y;
+    clearLips();
+    if(sw<4 || sh<3)return;
+    const scale=Math.min(lipView.width/sw,lipView.height/sh);
+    lipBrush.save();lipBrush.translate(lipView.width,0);lipBrush.scale(-1,1);
+    lipBrush.drawImage(mouthVideo,x,y,sw,sh,(lipView.width-sw*scale)/2,(lipView.height-sh*scale)/2,sw*scale,sh*scale);
+    lipBrush.restore();
+}
+function stopMouthFrames(){
+    if(frameRequest!==null) mouthVideo.cancelVideoFrameCallback(frameRequest);
+    frameRequest=null;
+}
+function startMouthFrames(){
+    stopMouthFrames();
+    if(control!=="mouth" || !stream || !mouthVideo.requestVideoFrameCallback)return;
+    const frame=(ts,meta)=>{
+        frameRequest=null;
+        if(state!=="playing" || !stream)return;
+        cameraUpdate(meta.captureTime ?? meta.presentationTime ?? ts);
+        if(stream && state==="playing")frameRequest=mouthVideo.requestVideoFrameCallback(frame);
+    };
+    frameRequest=mouthVideo.requestVideoFrameCallback(frame);
+}
 function releaseCamera() {
+    stopMouthFrames();
     trackerDownload?.abort();
     trackerDownload = null;
     if (stream) stream.getTracks().forEach(track => track.stop());
@@ -80,7 +128,7 @@ function releaseCamera() {
     lastFrame = -1;
     filtered = null;
     facePresent = mouthIsOpen = false;
-    changeFrames = 0;
+    needsClosed=true;showLips=false;updatePreview();
     setMascot(false);
 }
 async function downloadBlob(url, signal, progress) {
@@ -143,6 +191,7 @@ function sampleRatio(timestamp) {
     lastFrame = mouthVideo.currentTime;
     const face = tracker.detectForVideo(mouthVideo, timestamp).faceLandmarks[0];
     if (!face) return null;
+    drawLips(face);
     const distance = (a,b) => Math.hypot((a.x-b.x)*mouthVideo.videoWidth, (a.y-b.y)*mouthVideo.videoHeight);
     return distance(face[13],face[14]) / Math.max(1,distance(face[61],face[291]));
 }
@@ -150,7 +199,7 @@ async function calibrate(token) {
     if (!navigator.mediaDevices?.getUserMedia) {
         throw Error("当前浏览器无法调用摄像头，可使用触屏，或在 Safari 中打开此链接。");
     }
-    const camera = await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:"user",width:320,height:240}});
+    const camera = await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:"user",width:{ideal:480},height:{ideal:360},frameRate:{ideal:30,max:60}}});
     if (generation !== token) { camera.getTracks().forEach(t => t.stop()); return; }
     stream = camera;
     mouthVideo.srcObject = stream;
@@ -171,46 +220,45 @@ async function calibrate(token) {
     if (generation === token) {
         samples.sort((a,b)=>a-b);
         baseline = Math.min(.18,samples[3]);
+        needsClosed=false;
         facePresent = true;
     }
 }
-function cameraUpdate(ts) {
-    if (!stream || ts-lastSample < 38) return;
-    lastSample = ts;
+let lastFaceFrame=0;
+function cameraUpdate(capturedAt) {
+    if (!stream)return;
+    const ts=performance.now();
+    const frameTime=now()-Math.max(0,Math.min(.08,(ts-capturedAt)/1000));
     let ratio;
-    try { ratio = sampleRatio(ts); }
-    catch { loseFace(); releaseCamera(); control="touch"; $("mode").textContent="触屏攻击"; return; }
-    if (ratio === undefined) {
-        if (!stream.active || ts - lastFaceFrame > 350) loseFace();
-        return;
+    try { ratio=sampleRatio(ts); }
+    catch { loseFace(); releaseCamera();control="touch";$("mode").textContent="触屏攻击";return; }
+    if(ratio===undefined)return;
+    lastFaceFrame=ts;
+    if(ratio===null){loseFace();return;}
+    facePresent=true;
+    // Strong transitions take effect on this frame. Separate thresholds suppress chatter near rest.
+    filtered=filtered===null ? ratio : .92*ratio+.08*filtered;
+    const open=mouthIsOpen ? filtered>baseline+.065 : filtered>baseline+.145;
+    if(needsClosed && !open)needsClosed=false;
+    if(open!==mouthIsOpen){
+        mouthIsOpen=open;setMascot(open);
+        if(!needsClosed){
+            if(open)press("mouth",frameTime);
+            else release("mouth",frameTime);
+        }
     }
-    lastFaceFrame = ts;
-    if (ratio === null) { loseFace(); return; }
-    facePresent = true;
-    filtered = filtered === null ? ratio : .76*ratio + .24*filtered;
-    const next = mouthIsOpen ? filtered > baseline + .09 : filtered > baseline + .18;
-    changeFrames = next !== mouthIsOpen ? changeFrames+1 : 0;
-    if (changeFrames >= 2) {
-        mouthIsOpen = next;
-        setMascot(next);
-        if (next) press("mouth"); else release("mouth");
-        changeFrames = 0;
-    }
-    $("mode").textContent = next ? "张嘴" : "闭嘴";
+    if(gesture?.owner==="mouth" && open){acquireHold(frameTime);updateHold(frameTime);}
+    const label=open ? "张嘴" : "闭嘴";
+    if($("mode").textContent!==label)$("mode").textContent=label;
 }
-let lastFaceFrame = 0;
 function loseFace() {
-    if (gesture?.owner === "mouth") cancelInput(true);
-    filtered = null;
-    facePresent = mouthIsOpen = false;
-    changeFrames = 0;
-    setMascot(false);
-    $("mode").textContent = "寻脸 · 可触屏";
+    if (gesture?.owner==="mouth") cancelInput(true);
+    facePresent=mouthIsOpen=false;filtered=null;needsClosed=true;
+    setMascot(false);clearLips();$("mode").textContent="寻脸 · 可触屏";
 }
 function newRound() {
     events = chart.notes.map(note=>({...note,status:"ready"}));
     clouds = [];
-    heavyPlayed = false;
     score = combo = best = 0;
     counts = {PERFECT:0,GOOD:0,MISS:0};
     held = gesture = verdict = null;
@@ -248,6 +296,7 @@ function showRound() {
     $("modal").hidden=true;
     $("hud").hidden=$("companion").hidden=false;
     $("mode").textContent=control==="mouth" ? "闭嘴" : "触屏攻击";
+    updatePreview();lastFaceFrame=performance.now();startMouthFrames();
     if(document.hidden) pauseGame();
 }
 async function startMedia(token, at) {
@@ -334,7 +383,7 @@ function pauseGame() {
     frozen=now(); state="paused"; stopSound();
     cancelInput(false);
     if(held){ held.status="resumeHold"; held=null; }
-    mouthIsOpen=false; changeFrames=0; filtered=null; setMascot(false);
+    stopMouthFrames();clearLips();mouthIsOpen=false;needsClosed=true;filtered=null;setMascot(false);
     panel("暂停", "石阶上的节拍已停下。", "继续挑战", resumeGame);
 }
 async function resumeGame() {
@@ -360,11 +409,11 @@ function grade(event, result, t) {
     verdict={text:result,at:t};
     if(result==="MISS"){combo=0;return;}
     combo++;best=Math.max(combo,best);
-    const base=event.type==="heavy"||event.type==="special" ? 600 : event.type==="hold" ? 400 : 300;
+    const base=event.type==="hold" ? 400 : 300;
     score+=Math.round(base*(result==="PERFECT"?1:.65)*multiplier());
     const pos=position(event,t);
-    clouds.push({at:t,x:pos.x/width,y:pos.y/height,size:pos.size/width,heavy:event.type==="heavy"});
-    swingAt=t;swingDuration=event.type==="heavy" ? .43 : .26;
+    clouds.push({at:t,x:pos.x/width,y:pos.y/height,size:pos.size/width});
+    swingAt=t;swingDuration=.26;
 }
 function nearest(t, accept) {
     let target, closest=timing.good+.00001;
@@ -379,15 +428,15 @@ function tap(t) {
     const target=nearest(t,e=>e.type!=="hold");
     if(target) grade(target,Math.abs(t-target.time)<=timing.perfect?"PERFECT":"GOOD",t);
 }
-function press(owner) {
-    if(state!=="playing" || gesture || now()<-.18) return;
-    const t=now(), target=nearest(t,()=>true);
+function press(owner,t=now()) {
+    if(state!=="playing" || gesture || t<-.18) return;
+    const target=nearest(t,()=>true);
     gesture={owner,at:t,holdTarget:target?.type==="hold"?target:null};
     if(owner!=="mouth" && !gesture.holdTarget) tap(t);
 }
 function acquireHold(t) {
     const event=gesture?.holdTarget;
-    if(!event || event.status!=="ready" || t-gesture.at<timing.holdConfirm) return;
+    if(!event || event.status!=="ready" || t-gesture.at<(gesture.owner==="mouth"?timing.mouthHold:timing.touchHold)) return;
     event.status="holding";held=event;
     event.grade ||= Math.abs(gesture.at-event.time)<=timing.perfect ? "PERFECT":"GOOD";
     swingAt=t;swingDuration=.3;
@@ -396,12 +445,11 @@ function updateHold(t) {
     if(!held) return;
     if(t>=held.time+held.hold_duration) {grade(held,held.grade,t);held=null;}
 }
-function release(owner) {
+function release(owner,t=now()) {
     if(state!=="playing" || gesture?.owner!==owner) return;
-    const t=now();
     acquireHold(t);updateHold(t);
     if(held){grade(held,"MISS",t);held=null;}
-    else if(owner==="mouth" && !gesture.holdTarget && t-gesture.at<=timing.quick) tap(t);
+    else if(owner==="mouth" && t-gesture.at<timing.mouthHold) tap(t);
     gesture=null;
 }
 function cancelInput(miss) {
@@ -421,7 +469,7 @@ function finish() {
 }
 async function shareScore() {
     const text="I scored "+score+" points in the Tomb Busters Bug Valley Challenge! Can you beat me?";
-    const data={title:"虫谷重击 · Tomb Busters",text};
+    const data={title:"虫谷律动 · Tomb Busters",text};
     if(/^https?:$/.test(location.protocol)) data.url=location.href;
     try {
         if(navigator.share){await navigator.share(data);return;}
@@ -454,7 +502,7 @@ function position(event,t) {
     if(event.type==="hold" && (event.status==="holding" || t>=event.time))u=Math.min(1,u);
     const depth=(Math.exp(2.15*Math.min(u,1.13))-1)/(Math.exp(2.15)-1);
     return {x:anchor.x+width*.035*depth,y:anchor.y+(height*.77-anchor.y)*depth,
-            size:width*(.027+(event.type==="heavy" ? .245 : .19)*depth)};
+            size:width*(.027+.19*depth)};
 }
 function ellipse(x,y,rx,ry,color,stroke=false) {
     brush.beginPath();brush.ellipse(x,y,rx,ry,0,0,Math.PI*2);
@@ -519,21 +567,18 @@ function obstacle(event,t) {
         }
     }
     mushroom(x,y,size);
-    if(event.type==="heavy" && t>event.time-.75 && t<event.time){
-        brush.textAlign="center";brush.font="bold 14px 'Songti SC',serif";brush.fillStyle="#f2dcdf";
-        brush.fillText("重 击",x,y-size*.9);
-    }
+
 }
 function sporeImpact(cloud,t) {
-    const age=t-cloud.at,life=cloud.heavy ? .82 : .55;
+    const age=t-cloud.at,life=.55;
     if(age<0 || age>=life)return;
     const f=age/life,x=cloud.x*width,y=cloud.y*height,size=cloud.size*width;
     const flash=Math.max(0,1-age/.15);
     if(flash>0)mushroom(x,y,size,flash,.76+.24*flash);
-    const count=cloud.heavy?12:8;
+    const count=8;
     for(let i=0;i<count;i++) {
         const angle=i*2.40;
-        const dx=Math.cos(angle)*size*(.12+f*(cloud.heavy ? .84 : .62));
+        const dx=Math.cos(angle)*size*(.12+f*.62);
         const dy=Math.sin(angle)*size*(.09+f*.27)-size*(.42+f*.57);
         puff(x+dx+Math.sin(f*5+angle)*size*.09,y+dy,size*(.15+f*.32),(.87-.79*f)*(1-f*f),i%3===0);
     }
@@ -543,20 +588,18 @@ function sporeImpact(cloud,t) {
                 size*.014*(1-f),size*.017*(1-f),"rgba(213,157,236,"+(.88*(1-f))+")");
     }
 }
-function heavyAccent(t) {
-    const age=t-chart.heavy_time;
-    if(age<0 || age>.38)return;
-    const f=age/.38;
-    brush.lineWidth=2*(1-f)+.5;
-    ellipse(width*.535,height*.77,width*(.16+.17*f),width*(.034+.045*f),"rgba(202,155,206,"+(.75*(1-f))+")",true);
-}
 function drawFeedback(t){
     if(!verdict)return;
     const age=t-verdict.at;
     if(age<0 || age>.39)return;
     brush.save();brush.globalAlpha=Math.min(1,(.39-age)/.13);brush.textAlign="center";
     brush.font="bold "+Math.round(width*.061)+"px Georgia,serif";brush.shadowBlur=5;brush.shadowColor="#141021";
-    brush.fillStyle=verdict.text==="MISS"?"#edaa99":"#f6e4da";
+    const seal=$(verdict.text==="MISS"?"sealMiss":"sealHit");
+    const size=width*.14;
+    if(ready(seal))brush.drawImage(seal,width*.54-size/2,height*.68-age*20-size*.95,size,size*.51);
+    brush.fillStyle=verdict.text==="MISS"?"#f2a39e":"#ffe2d8";
+    brush.strokeStyle="#4e242c";brush.lineWidth=2.5;
+    brush.strokeText(verdict.text,width*.54,height*.68-age*20);
     brush.fillText(verdict.text,width*.54,height*.68-age*20);brush.restore();
 }
 function hud(t) {
@@ -565,7 +608,7 @@ function hud(t) {
     $("progress").value=Math.max(0,t);
     $("guide").hidden=t>3.1 && !tapForSound;
     $("guide").textContent=tapForSound ? "触屏直玩 · 轻触石阶开声并攻击" : control==="mouth" ? "快张合 · 短击　张嘴保持 · 长击" : "轻触石阶 · 短击　按住石阶 · 长击";
-    $("cue").textContent=t<0?String(Math.ceil(-t/.54)):t>=chart.heavy_time && t<chart.heavy_time+.65?"虫谷重击":"";
+    $("cue").textContent=t<0?String(Math.ceil(-t/.54)):"";
 }
 function gameLoop(ts) {
     const t=now();
@@ -575,20 +618,20 @@ function gameLoop(ts) {
     } else {
         ring(t);
         if(state==="playing"){
-            if(control==="mouth")cameraUpdate(ts);
-            acquireHold(t);updateHold(t);
+            if(control==="mouth"){
+                if(!mouthVideo.requestVideoFrameCallback)cameraUpdate(ts);
+                if(facePresent && (!stream?.active || ts-lastFaceFrame>250))loseFace();
+            }
+            if(gesture?.owner!=="mouth"){acquireHold(t);updateHold(t);}
             for(const event of events){
-                if(event.status==="ready" && t>(event.resumeFrom??event.time)+timing.good) grade(event,"MISS",t);
+                if(event.status==="ready" && gesture?.holdTarget!==event && t>(event.resumeFrom??event.time)+timing.good+(control==="mouth" ? .08 : 0)) grade(event,"MISS",t);
             }
-            if(t>=chart.heavy_time && !heavyPlayed){
-                heavyPlayed=true;swingAt=t;swingDuration=.41;
-            }
+
         }
         character(t,false);
         for(let i=events.length-1;i>=0;i--)obstacle(events[i],t);
         clouds=clouds.filter(cloud=>t-cloud.at<.83);
         for(const cloud of clouds)sporeImpact(cloud,t);
-        if(chart)heavyAccent(t);
         drawFeedback(t);
         if(state==="playing"){
             hud(t);
@@ -634,6 +677,6 @@ if (window.ResizeObserver) new ResizeObserver(resize).observe(canvas);
 else window.addEventListener("resize",resize);
 resize();setMascot(false);requestAnimationFrame(gameLoop);
 $("mouthStart").disabled=$("touchStart").disabled=false;
-$("bootStatus").textContent="移动版 M3 · 可以开始";
+$("bootStatus").textContent="移动版 M4 · 可以开始";
 if (new URLSearchParams(location.search).get("play")==="touch") begin("touch",true);
 

@@ -21,7 +21,13 @@ h1,h2,p{margin:0}h1,h2,.serif{font-family:"STIX Two Text","Songti SC","SimSun",s
 .metrics{display:flex;align-items:center;gap:12px}.metric{display:grid}.metric strong{font:700 25px/1.15 Georgia,serif;font-variant-numeric:tabular-nums}.metric.middle{margin:auto;text-align:center}.metric.middle strong{font-size:19px}.metric.timer{text-align:right}.icon{pointer-events:auto;width:44px;height:44px;background:#102021ba;border:1px solid #958871;border-radius:3px;font-size:18px}
 progress{width:100%;height:3px;border:0;appearance:none;color:var(--metal);background:#2e3c3a}progress::-webkit-progress-bar{background:#2e3c3a}progress::-webkit-progress-value{background:#c1ab89}
 #guide{margin-top:8px;text-align:center;color:#eee5d4;font-size:12px;text-shadow:0 1px 4px #000}
-#companion{position:absolute;bottom:calc(env(safe-area-inset-bottom) + 12px);right:var(--edge);width:76px;text-align:center;background:#0b1c1de6;border:1px solid #83765c;border-radius:3px;padding:4px;pointer-events:none}#companion img{width:50px;height:50px;display:block;margin:auto}#mode{font-size:10px;color:#e1d3bb}
+#companion{position:absolute;right:var(--edge);top:calc(env(safe-area-inset-top) + 86px);width:clamp(96px,26vw,118px);padding:5px;text-align:center;background:linear-gradient(155deg,#361e26ed,#17181bed);border:3px double #b58272;box-shadow:0 3px 9px #090b10aa}
+.preview{display:grid;place-items:center;height:clamp(64px,10vh,82px);overflow:hidden}
+#mascot{max-height:100%;height:78px;max-width:100%;object-fit:contain}#lipView{width:100%;height:auto;aspect-ratio:1.6;touch-action:auto}
+#mode{font-size:11px;color:#f5dcce;min-height:16px}
+#viewToggle{display:block;width:100%;min-height:44px;border:0;border-top:1px solid #a96b5b;background:transparent;color:#f8e2d7;font:600 13px var(--serif)}
+#guide{max-width:calc(100% - 110px);text-align:left}
+#modal,#results{z-index:3}
 #cue{position:absolute;top:47%;left:0;right:0;text-align:center;font:700 26px Georgia,"Songti SC",serif;pointer-events:none;text-shadow:0 2px 7px #000}
 #modal,#results{align-items:center;justify-content:center;padding:var(--edge);background:#06191caa}
 .panel{width:100%;max-width:366px;padding:24px;background:linear-gradient(155deg,#193132f5,#0c1c1efc);border:1px solid #8c7d61;border-top:3px solid #a96650;border-radius:3px;box-shadow:0 10px 45px #030e11aa}
@@ -29,6 +35,22 @@ progress{width:100%;height:3px;border:0;appearance:none;color:var(--metal);backg
 #shareText{width:100%;margin-top:10px;background:#102629;color:var(--paper)}#sensor{position:absolute;left:0;top:0;width:1px;height:1px;opacity:0;pointer-events:none}
 @media(max-height:570px){#home{padding-block:10px}.titleblock{margin-bottom:5px}h1{font-size:34px}.panel{padding:12px}.record{margin:8px 0}}
 #bootStatus{display:block;margin:8px 0 0;color:#d0c7b4;font:12px/1.4 system-ui;text-align:center}button:disabled{opacity:.65}
+main{--serif:"STIX Two Text","Songti SC","Noto Serif CJK SC","SimSun",Georgia,serif;--ink:#512328;--rose:#e2a09a}
+h1,h2,.action,.icon,.points,.record,.metric,.brand,.caption,.location,.eyebrow{font-family:var(--serif)}
+h1{color:#ffebe0;text-shadow:0 1px #531d21,0 3px 14px #180b0e;letter-spacing:.1em}
+.brand,.caption,.metric small{font-family:Georgia,serif;letter-spacing:.14em}
+.intro{border-left:2px solid #c17c72;padding-left:10px}
+.action,.icon{position:relative;border-radius:0;border:3px double #ab8075;background:linear-gradient(110deg,#322029f2,#21191df4);color:#f5dacf}
+.primary,.share-card .primary{background:linear-gradient(100deg,#642429,#9a443c 46%,#63242a);color:#ffede1;border-color:#e0a396}
+.panel{position:relative;border:4px double #945451;border-radius:0;background:linear-gradient(145deg,#f0e2d6,#ddc6b9 70%,#c9aaa1);color:var(--ink);box-shadow:0 0 0 1px #3b2024,0 12px 44px #04090baa}
+.panel:before,.panel:after{content:"";background:#853438;position:absolute;left:calc(50% - 5px);width:10px;height:10px;transform:rotate(45deg);border:1px solid #dab5a3}
+.panel:before{top:-7px}.panel:after{bottom:-7px}
+.panel p,.panel .caption,.record small{color:#654447}.panel h2{color:#692d33}.points{color:#862f36;text-shadow:0 1px #f9eae1}
+.mask-banner{display:block;width:clamp(125px,42vw,190px);height:54px;object-fit:cover;object-position:center;margin:-5px auto 6px}
+.record{border-color:#97696a}.metric strong{color:#fff0e6}.metric small{color:#edd3ca}
+progress{color:#ba726c}progress::-webkit-progress-value{background:#bd7772}
+#companion:before{content:"";position:absolute;width:8px;height:8px;top:-5px;left:calc(50% - 4px);transform:rotate(45deg);background:#9b4745;border:1px solid #d4a08f}
+@media(max-height:570px){.mask-banner{height:34px}.preview{height:50px}}
 </style>
 </head>
 <body>
@@ -36,33 +58,33 @@ progress{width:100%;height:3px;border:0;appearance:none;color:var(--metal);backg
 <canvas id="scene" aria-label="虫谷石阶，轻触攻击或按住长击"></canvas>
 <section id="home">
 <header class="intro"><span class="seal" aria-hidden="true">虫<br>谷</span><div><div class="brand">TOMB BUSTERS</div><div class="location">云南 · 虫谷遗迹</div></div></header>
-<div><div class="titleblock"><div class="eyebrow">25 秒节奏挑战</div><h1>虫谷重击</h1><p class="help">蘑菇抵达印圈时，快速张嘴再闭合。<br>遇到拖着紫雾的蘑菇，持续张嘴。</p></div>
-<div class="actions"><button id="mouthStart" disabled class="action primary">开启口型挑战</button><button id="touchStart" disabled class="action">触屏挑战</button></div><small id="bootStatus" role="status">移动版 M3 · 正在加载程序…</small><noscript>请在 Safari 网站设置中启用 JavaScript。</noscript></div>
+<div><div class="titleblock"><div class="eyebrow">25 秒节奏挑战</div><h1>虫谷律动</h1><p class="help">蘑菇抵达印圈时，快速张嘴再闭合。<br>遇到拖着紫雾的蘑菇，持续张嘴。</p></div>
+<div class="actions"><button id="mouthStart" disabled class="action primary">开启口型挑战</button><button id="touchStart" disabled class="action">触屏挑战</button></div><small id="bootStatus" role="status">移动版 M4 · 正在加载程序…</small><noscript>请在 Safari 网站设置中启用 JavaScript。</noscript></div>
 </section>
 <div id="hud" hidden><div class="metrics"><div class="metric"><small>SCORE</small><strong id="score">0</strong></div><div class="metric middle"><small>COMBO</small><strong id="combo">0 · ×1</strong></div><div class="metric timer"><small>TIME</small><strong id="time">25</strong></div><button class="icon" id="pause" aria-label="暂停">Ⅱ</button></div><progress id="progress" max="25" value="0" aria-label="音乐进度"></progress><div id="guide" hidden></div></div>
-<div id="companion" hidden><img id="mascot" alt="口型伙伴"><div id="mode"></div></div><div id="cue"></div>
-<section id="modal" hidden><div class="panel"><div class="caption">TOMB BUSTERS · M3</div><h2 id="modalTitle"></h2><p id="message" role="status"></p><div class="actions"><button class="action primary" id="continue"></button><button class="action" id="back">返回首页</button></div></div></section>
-<section id="results" hidden><div class="panel share-card"><div class="caption">TOMB BUSTERS · 云南虫谷</div><h2>I scored <strong class="points" id="finalScore">0</strong></h2><div>points in the Bug Valley Challenge!</div><div class="record" id="record"></div><div class="actions"><button class="action primary" id="share">分享战绩 · SHARE</button><button class="action" id="retry">再挑战一次</button></div><textarea id="shareText" readonly hidden aria-label="复制挑战文案"></textarea></div></section>
+<aside id="companion" aria-label="口型反馈" hidden><div class="preview"><img id="mascot" alt="小熊猫口型"><canvas id="lipView" width="192" height="120" aria-label="实时嘴部特写" hidden></canvas></div><div id="mode"></div><button id="viewToggle" type="button" aria-pressed="false" hidden>切到嘴部</button></aside><div id="cue"></div>
+<section id="modal" hidden><div class="panel"><div class="caption">TOMB BUSTERS · M4</div><h2 id="modalTitle"></h2><p id="message" role="status"></p><div class="actions"><button class="action primary" id="continue"></button><button class="action" id="back">返回首页</button></div></div></section>
+<section id="results" hidden><div class="panel share-card"><img class="mask-banner" src="images/seal_mask.webp" alt=""><div class="caption">TOMB BUSTERS · 云南虫谷</div><h2>I scored <strong class="points" id="finalScore">0</strong></h2><div>points in the Bug Valley Challenge!</div><div class="record" id="record"></div><div class="actions"><button class="action primary" id="share">分享战绩 · SHARE</button><button class="action" id="retry">再挑战一次</button></div><textarea id="shareText" readonly hidden aria-label="复制挑战文案"></textarea></div></section>
 <video id="sensor" playsinline autoplay muted aria-hidden="true"></video>
 </main>
-<div hidden id="art"><img id="bg" src="images/mobile/bg_rhythm_main.webp" alt=""><img id="hero" src="images/mobile/char_player_main.webp" alt=""><img id="closed" src="images/mobile/mouth_closed.webp" alt=""><img id="open" src="images/mobile/mouth_open.webp" alt=""><img id="mushroom" src="images/mobile/obstacle_normal.webp" alt=""><img id="swing" src="images/attack_strip.webp" alt=""></div>
+<div hidden id="art"><img id="sealHit" src="images/seal_hit.webp" alt=""><img id="sealMiss" src="images/seal_miss.webp" alt=""><img id="bg" src="images/mobile/bg_rhythm_main.webp" alt=""><img id="hero" src="images/mobile/char_player_main.webp" alt=""><img id="closed" src="images/mobile/mouth_closed.webp" alt=""><img id="open" src="images/mobile/mouth_open.webp" alt=""><img id="mushroom" src="images/mobile/obstacle_normal.webp" alt=""><img id="swing" src="images/attack_strip.webp" alt=""></div>
 <audio id="track" preload="none" src="audio/game_music_25s.mp3"></audio>
 <script>
 window.addEventListener("error",function(event){
     if (!event.message) return;
     var status=document.getElementById("bootStatus"), modal=document.getElementById("modal");
-    var detail="M3 · 程序出错："+event.message.slice(0,120);
+    var detail="M4 · 程序出错："+event.message.slice(0,120);
     if(!document.getElementById("home").hidden) status.textContent=detail;
     else if(!modal.hidden) document.getElementById("message").textContent=detail;
 });
 </script>
-<script id="chart" type="application/json">{"audio_file": "audio/game_music_25s.mp3", "duration": 25.0, "bpm": 140, "total_notes": 46, "notes": [{"time": 0.478, "type": "special", "lane": 0, "strength": 0.985, "phase": "phase1", "spawn_time": -1.122, "hold_duration": 0}, {"time": 1.768, "type": "tap", "lane": 0, "strength": 0.425, "phase": "phase1", "spawn_time": 0.168, "hold_duration": 0}, {"time": 2.193, "type": "hold", "lane": 0, "strength": 0.872, "phase": "phase1", "spawn_time": 0.593, "hold_duration": 0.579}, {"time": 3.048, "type": "tap", "lane": 0, "strength": 0.898, "phase": "phase1", "spawn_time": 1.448, "hold_duration": 0}, {"time": 3.698, "type": "tap", "lane": 0, "strength": 0.423, "phase": "phase1", "spawn_time": 2.098, "hold_duration": 0}, {"time": 4.338, "type": "special", "lane": 0, "strength": 0.962, "phase": "phase1", "spawn_time": 2.738, "hold_duration": 0}, {"time": 5.623, "type": "tap", "lane": 0, "strength": 0.774, "phase": "phase1", "spawn_time": 4.023, "hold_duration": 0}, {"time": 6.063, "type": "tap", "lane": 0, "strength": 0.482, "phase": "phase1", "spawn_time": 4.463, "hold_duration": 0}, {"time": 6.483, "type": "tap", "lane": 0, "strength": 0.424, "phase": "phase1", "spawn_time": 4.883, "hold_duration": 0}, {"time": 7.133, "type": "tap", "lane": 0, "strength": 0.469, "phase": "phase1", "spawn_time": 5.533, "hold_duration": 0}, {"time": 7.768, "type": "tap", "lane": 0, "strength": 0.841, "phase": "phase1", "spawn_time": 6.168, "hold_duration": 0}, {"time": 8.193, "type": "tap", "lane": 0, "strength": 0.901, "phase": "phase1", "spawn_time": 6.593, "hold_duration": 0}, {"time": 8.628, "type": "tap", "lane": 0, "strength": 0.771, "phase": "phase1", "spawn_time": 7.028, "hold_duration": 0}, {"time": 9.053, "type": "special", "lane": 0, "strength": 0.965, "phase": "phase1", "spawn_time": 7.453, "hold_duration": 0}, {"time": 9.483, "type": "tap", "lane": 0, "strength": 0.805, "phase": "phase1", "spawn_time": 7.883, "hold_duration": 0}, {"time": 9.908, "type": "hold", "lane": 0, "strength": 0.787, "phase": "phase1", "spawn_time": 8.308, "hold_duration": 0.579}, {"time": 10.763, "type": "tap", "lane": 0, "strength": 0.823, "phase": "phase1", "spawn_time": 9.163, "hold_duration": 0}, {"time": 11.198, "type": "tap", "lane": 0, "strength": 0.83, "phase": "phase1", "spawn_time": 9.598, "hold_duration": 0}, {"time": 11.623, "type": "tap", "lane": 0, "strength": 0.842, "phase": "phase1", "spawn_time": 10.023, "hold_duration": 0}, {"time": 12.058, "type": "tap", "lane": 0, "strength": 0.831, "phase": "phase1", "spawn_time": 10.458, "hold_duration": 0}, {"time": 12.478, "type": "special", "lane": 0, "strength": 0.989, "phase": "phase1", "spawn_time": 10.878, "hold_duration": 0}, {"time": 12.913, "type": "tap", "lane": 0, "strength": 0.735, "phase": "phase1", "spawn_time": 11.313, "hold_duration": 0}, {"time": 13.338, "type": "special", "lane": 0, "strength": 0.975, "phase": "phase1", "spawn_time": 11.738, "hold_duration": 0}, {"time": 13.768, "type": "tap", "lane": 0, "strength": 0.766, "phase": "phase1", "spawn_time": 12.168, "hold_duration": 0}, {"time": 14.423, "type": "tap", "lane": 0, "strength": 0.31, "phase": "phase1", "spawn_time": 12.823, "hold_duration": 0}, {"time": 14.843, "type": "hold", "lane": 0, "strength": 0.467, "phase": "phase1", "spawn_time": 13.243, "hold_duration": 0.7}, {"time": 15.908, "type": "tap", "lane": 0, "strength": 0.795, "phase": "phase1", "spawn_time": 14.308, "hold_duration": 0}, {"time": 16.343, "type": "tap", "lane": 0, "strength": 0.696, "phase": "phase1", "spawn_time": 14.743, "hold_duration": 0}, {"time": 16.768, "type": "special", "lane": 0, "strength": 0.985, "phase": "phase1", "spawn_time": 15.168, "hold_duration": 0}, {"time": 17.198, "type": "tap", "lane": 0, "strength": 0.735, "phase": "phase1", "spawn_time": 15.598, "hold_duration": 0}, {"time": 17.623, "type": "tap", "lane": 0, "strength": 0.96, "phase": "phase1", "spawn_time": 16.023, "hold_duration": 0}, {"time": 18.1, "type": "heavy", "lane": 0, "strength": 0.73, "phase": "phase1", "spawn_time": 16.5, "hold_duration": 0}, {"time": 18.478, "type": "special", "lane": 0, "strength": 0.969, "phase": "phase2", "spawn_time": 16.878, "hold_duration": 0}, {"time": 18.913, "type": "tap", "lane": 0, "strength": 0.783, "phase": "phase2", "spawn_time": 17.313, "hold_duration": 0}, {"time": 19.338, "type": "tap", "lane": 0, "strength": 0.914, "phase": "phase2", "spawn_time": 17.738, "hold_duration": 0}, {"time": 19.768, "type": "tap", "lane": 0, "strength": 0.443, "phase": "phase2", "spawn_time": 18.168, "hold_duration": 0}, {"time": 20.198, "type": "hold", "lane": 0, "strength": 0.459, "phase": "phase2", "spawn_time": 18.598, "hold_duration": 0.579}, {"time": 21.053, "type": "special", "lane": 0, "strength": 0.976, "phase": "phase2", "spawn_time": 19.453, "hold_duration": 0}, {"time": 21.478, "type": "tap", "lane": 0, "strength": 0.828, "phase": "phase2", "spawn_time": 19.878, "hold_duration": 0}, {"time": 21.908, "type": "special", "lane": 0, "strength": 0.999, "phase": "phase2", "spawn_time": 20.308, "hold_duration": 0}, {"time": 22.338, "type": "tap", "lane": 0, "strength": 0.501, "phase": "phase2", "spawn_time": 20.738, "hold_duration": 0}, {"time": 22.768, "type": "special", "lane": 0, "strength": 0.989, "phase": "phase2", "spawn_time": 21.168, "hold_duration": 0}, {"time": 23.198, "type": "tap", "lane": 0, "strength": 0.853, "phase": "phase2", "spawn_time": 21.598, "hold_duration": 0}, {"time": 23.623, "type": "tap", "lane": 0, "strength": 0.911, "phase": "phase2", "spawn_time": 22.023, "hold_duration": 0}, {"time": 24.053, "type": "tap", "lane": 0, "strength": 0.838, "phase": "phase2", "spawn_time": 22.453, "hold_duration": 0}, {"time": 24.478, "type": "tap", "lane": 0, "strength": 0.953, "phase": "phase2", "spawn_time": 22.878, "hold_duration": 0}], "heavy_time": 18.1}</script>
+<script id="chart" type="application/json">{"audio_file": "audio/game_music_25s.mp3", "duration": 25.0, "bpm": 140, "total_notes": 46, "notes": [{"time": 0.478, "type": "tap", "lane": 0, "strength": 0.985, "phase": "phase1", "spawn_time": -1.122, "hold_duration": 0}, {"time": 1.768, "type": "tap", "lane": 0, "strength": 0.425, "phase": "phase1", "spawn_time": 0.168, "hold_duration": 0}, {"time": 2.193, "type": "hold", "lane": 0, "strength": 0.872, "phase": "phase1", "spawn_time": 0.593, "hold_duration": 0.579}, {"time": 3.048, "type": "tap", "lane": 0, "strength": 0.898, "phase": "phase1", "spawn_time": 1.448, "hold_duration": 0}, {"time": 3.698, "type": "tap", "lane": 0, "strength": 0.423, "phase": "phase1", "spawn_time": 2.098, "hold_duration": 0}, {"time": 4.338, "type": "tap", "lane": 0, "strength": 0.962, "phase": "phase1", "spawn_time": 2.738, "hold_duration": 0}, {"time": 5.623, "type": "tap", "lane": 0, "strength": 0.774, "phase": "phase1", "spawn_time": 4.023, "hold_duration": 0}, {"time": 6.063, "type": "tap", "lane": 0, "strength": 0.482, "phase": "phase1", "spawn_time": 4.463, "hold_duration": 0}, {"time": 6.483, "type": "tap", "lane": 0, "strength": 0.424, "phase": "phase1", "spawn_time": 4.883, "hold_duration": 0}, {"time": 7.133, "type": "tap", "lane": 0, "strength": 0.469, "phase": "phase1", "spawn_time": 5.533, "hold_duration": 0}, {"time": 7.768, "type": "tap", "lane": 0, "strength": 0.841, "phase": "phase1", "spawn_time": 6.168, "hold_duration": 0}, {"time": 8.193, "type": "tap", "lane": 0, "strength": 0.901, "phase": "phase1", "spawn_time": 6.593, "hold_duration": 0}, {"time": 8.628, "type": "tap", "lane": 0, "strength": 0.771, "phase": "phase1", "spawn_time": 7.028, "hold_duration": 0}, {"time": 9.053, "type": "tap", "lane": 0, "strength": 0.965, "phase": "phase1", "spawn_time": 7.453, "hold_duration": 0}, {"time": 9.483, "type": "tap", "lane": 0, "strength": 0.805, "phase": "phase1", "spawn_time": 7.883, "hold_duration": 0}, {"time": 9.908, "type": "hold", "lane": 0, "strength": 0.787, "phase": "phase1", "spawn_time": 8.308, "hold_duration": 0.579}, {"time": 10.763, "type": "tap", "lane": 0, "strength": 0.823, "phase": "phase1", "spawn_time": 9.163, "hold_duration": 0}, {"time": 11.198, "type": "tap", "lane": 0, "strength": 0.83, "phase": "phase1", "spawn_time": 9.598, "hold_duration": 0}, {"time": 11.623, "type": "tap", "lane": 0, "strength": 0.842, "phase": "phase1", "spawn_time": 10.023, "hold_duration": 0}, {"time": 12.058, "type": "tap", "lane": 0, "strength": 0.831, "phase": "phase1", "spawn_time": 10.458, "hold_duration": 0}, {"time": 12.478, "type": "tap", "lane": 0, "strength": 0.989, "phase": "phase1", "spawn_time": 10.878, "hold_duration": 0}, {"time": 12.913, "type": "tap", "lane": 0, "strength": 0.735, "phase": "phase1", "spawn_time": 11.313, "hold_duration": 0}, {"time": 13.338, "type": "tap", "lane": 0, "strength": 0.975, "phase": "phase1", "spawn_time": 11.738, "hold_duration": 0}, {"time": 13.768, "type": "tap", "lane": 0, "strength": 0.766, "phase": "phase1", "spawn_time": 12.168, "hold_duration": 0}, {"time": 14.423, "type": "tap", "lane": 0, "strength": 0.31, "phase": "phase1", "spawn_time": 12.823, "hold_duration": 0}, {"time": 14.843, "type": "hold", "lane": 0, "strength": 0.467, "phase": "phase1", "spawn_time": 13.243, "hold_duration": 0.7}, {"time": 15.908, "type": "tap", "lane": 0, "strength": 0.795, "phase": "phase1", "spawn_time": 14.308, "hold_duration": 0}, {"time": 16.343, "type": "tap", "lane": 0, "strength": 0.696, "phase": "phase1", "spawn_time": 14.743, "hold_duration": 0}, {"time": 16.768, "type": "tap", "lane": 0, "strength": 0.985, "phase": "phase1", "spawn_time": 15.168, "hold_duration": 0}, {"time": 17.198, "type": "tap", "lane": 0, "strength": 0.735, "phase": "phase1", "spawn_time": 15.598, "hold_duration": 0}, {"time": 17.623, "type": "tap", "lane": 0, "strength": 0.96, "phase": "phase1", "spawn_time": 16.023, "hold_duration": 0}, {"time": 18.1, "type": "tap", "lane": 0, "strength": 0.73, "phase": "phase1", "spawn_time": 16.5, "hold_duration": 0}, {"time": 18.478, "type": "tap", "lane": 0, "strength": 0.969, "phase": "phase2", "spawn_time": 16.878, "hold_duration": 0}, {"time": 18.913, "type": "tap", "lane": 0, "strength": 0.783, "phase": "phase2", "spawn_time": 17.313, "hold_duration": 0}, {"time": 19.338, "type": "tap", "lane": 0, "strength": 0.914, "phase": "phase2", "spawn_time": 17.738, "hold_duration": 0}, {"time": 19.768, "type": "tap", "lane": 0, "strength": 0.443, "phase": "phase2", "spawn_time": 18.168, "hold_duration": 0}, {"time": 20.198, "type": "hold", "lane": 0, "strength": 0.459, "phase": "phase2", "spawn_time": 18.598, "hold_duration": 0.579}, {"time": 21.053, "type": "tap", "lane": 0, "strength": 0.976, "phase": "phase2", "spawn_time": 19.453, "hold_duration": 0}, {"time": 21.478, "type": "tap", "lane": 0, "strength": 0.828, "phase": "phase2", "spawn_time": 19.878, "hold_duration": 0}, {"time": 21.908, "type": "tap", "lane": 0, "strength": 0.999, "phase": "phase2", "spawn_time": 20.308, "hold_duration": 0}, {"time": 22.338, "type": "tap", "lane": 0, "strength": 0.501, "phase": "phase2", "spawn_time": 20.738, "hold_duration": 0}, {"time": 22.768, "type": "tap", "lane": 0, "strength": 0.989, "phase": "phase2", "spawn_time": 21.168, "hold_duration": 0}, {"time": 23.198, "type": "tap", "lane": 0, "strength": 0.853, "phase": "phase2", "spawn_time": 21.598, "hold_duration": 0}, {"time": 23.623, "type": "tap", "lane": 0, "strength": 0.911, "phase": "phase2", "spawn_time": 22.023, "hold_duration": 0}, {"time": 24.053, "type": "tap", "lane": 0, "strength": 0.838, "phase": "phase2", "spawn_time": 22.453, "hold_duration": 0}, {"time": 24.478, "type": "tap", "lane": 0, "strength": 0.953, "phase": "phase2", "spawn_time": 22.878, "hold_duration": 0}]}</script>
 <script>
 "use strict";
 const $ = id => document.getElementById(id);
 const canvas = $("scene"), brush = canvas.getContext("2d");
 const mouthVideo = $("sensor");
-const timing = { perfect: .095, good: .18, quick: .34, holdConfirm: .09 };
+const timing = { perfect: .095, good: .18, mouthHold: .22, touchHold: .09 };
 let state = "home", generation = 0, control = "touch";
 let context, buffer, chart, source, origin = 0, frozen = -1.6;
 let clockMode = "web";
@@ -70,10 +92,10 @@ let tapForSound=false, unlockingSound=false, preferMedia=false;
 const music = $("track");
 let events = [], clouds = [], score = 0, combo = 0, best = 0, counts = {};
 let gesture = null, held = null, swingAt = -10, swingDuration = .26, verdict = null;
-let heavyPlayed = false;
+
 let width = 1, height = 1, mouthShown = null;
-let stream, tracker, trackerDownload, lastFrame = -1, lastSample = 0;
-let baseline = .045, filtered = null, mouthIsOpen = false, changeFrames = 0, facePresent = false;
+let stream, tracker, trackerDownload, lastFrame = -1, frameRequest = null;
+let baseline = .045, filtered = null, mouthIsOpen = false, needsClosed = true, facePresent = false;
 
 function panel(title, message, action, callback) {
     $("modalTitle").textContent = title;
@@ -131,7 +153,55 @@ function setMascot(isOpen) {
     mouthShown = isOpen;
     $("mascot").src = $(isOpen ? "open" : "closed").src;
 }
+const lipView=$("lipView"), lipBrush=lipView.getContext("2d");
+let showLips=false;
+function clearLips(){lipBrush.clearRect(0,0,lipView.width,lipView.height);}
+function updatePreview(){
+    const available=!!stream && control==="mouth";
+    $("viewToggle").hidden=!available;
+    $("viewToggle").textContent=showLips ? "切到小熊猫" : "切到嘴部";
+    $("viewToggle").setAttribute("aria-pressed",String(showLips));
+    $("mascot").hidden=available && showLips;
+    lipView.hidden=!$("mascot").hidden;
+    clearLips();
+}
+$("viewToggle").onclick=()=>{
+    if(!stream || state!=="playing")return;
+    showLips=!showLips;updatePreview();
+};
+function drawLips(face) {
+    if (!showLips || !face) return;
+    const w=mouthVideo.videoWidth,h=mouthVideo.videoHeight;
+    const left=Math.min(face[61].x,face[291].x)*w, right=Math.max(face[61].x,face[291].x)*w;
+    const span=right-left;
+    const x=Math.max(0,left-span*.22);
+    const y=Math.max(0,Math.min(face[0].y,(face[2].y+face[0].y)/2)*h);
+    const sw=Math.min(w,right+span*.22)-x;
+    const sh=Math.min(h,Math.max(face[17].y,face[14].y)*h+span*.12)-y;
+    clearLips();
+    if(sw<4 || sh<3)return;
+    const scale=Math.min(lipView.width/sw,lipView.height/sh);
+    lipBrush.save();lipBrush.translate(lipView.width,0);lipBrush.scale(-1,1);
+    lipBrush.drawImage(mouthVideo,x,y,sw,sh,(lipView.width-sw*scale)/2,(lipView.height-sh*scale)/2,sw*scale,sh*scale);
+    lipBrush.restore();
+}
+function stopMouthFrames(){
+    if(frameRequest!==null) mouthVideo.cancelVideoFrameCallback(frameRequest);
+    frameRequest=null;
+}
+function startMouthFrames(){
+    stopMouthFrames();
+    if(control!=="mouth" || !stream || !mouthVideo.requestVideoFrameCallback)return;
+    const frame=(ts,meta)=>{
+        frameRequest=null;
+        if(state!=="playing" || !stream)return;
+        cameraUpdate(meta.captureTime ?? meta.presentationTime ?? ts);
+        if(stream && state==="playing")frameRequest=mouthVideo.requestVideoFrameCallback(frame);
+    };
+    frameRequest=mouthVideo.requestVideoFrameCallback(frame);
+}
 function releaseCamera() {
+    stopMouthFrames();
     trackerDownload?.abort();
     trackerDownload = null;
     if (stream) stream.getTracks().forEach(track => track.stop());
@@ -140,7 +210,7 @@ function releaseCamera() {
     lastFrame = -1;
     filtered = null;
     facePresent = mouthIsOpen = false;
-    changeFrames = 0;
+    needsClosed=true;showLips=false;updatePreview();
     setMascot(false);
 }
 async function downloadBlob(url, signal, progress) {
@@ -203,6 +273,7 @@ function sampleRatio(timestamp) {
     lastFrame = mouthVideo.currentTime;
     const face = tracker.detectForVideo(mouthVideo, timestamp).faceLandmarks[0];
     if (!face) return null;
+    drawLips(face);
     const distance = (a,b) => Math.hypot((a.x-b.x)*mouthVideo.videoWidth, (a.y-b.y)*mouthVideo.videoHeight);
     return distance(face[13],face[14]) / Math.max(1,distance(face[61],face[291]));
 }
@@ -210,7 +281,7 @@ async function calibrate(token) {
     if (!navigator.mediaDevices?.getUserMedia) {
         throw Error("当前浏览器无法调用摄像头，可使用触屏，或在 Safari 中打开此链接。");
     }
-    const camera = await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:"user",width:320,height:240}});
+    const camera = await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:"user",width:{ideal:480},height:{ideal:360},frameRate:{ideal:30,max:60}}});
     if (generation !== token) { camera.getTracks().forEach(t => t.stop()); return; }
     stream = camera;
     mouthVideo.srcObject = stream;
@@ -231,46 +302,45 @@ async function calibrate(token) {
     if (generation === token) {
         samples.sort((a,b)=>a-b);
         baseline = Math.min(.18,samples[3]);
+        needsClosed=false;
         facePresent = true;
     }
 }
-function cameraUpdate(ts) {
-    if (!stream || ts-lastSample < 38) return;
-    lastSample = ts;
+let lastFaceFrame=0;
+function cameraUpdate(capturedAt) {
+    if (!stream)return;
+    const ts=performance.now();
+    const frameTime=now()-Math.max(0,Math.min(.08,(ts-capturedAt)/1000));
     let ratio;
-    try { ratio = sampleRatio(ts); }
-    catch { loseFace(); releaseCamera(); control="touch"; $("mode").textContent="触屏攻击"; return; }
-    if (ratio === undefined) {
-        if (!stream.active || ts - lastFaceFrame > 350) loseFace();
-        return;
+    try { ratio=sampleRatio(ts); }
+    catch { loseFace(); releaseCamera();control="touch";$("mode").textContent="触屏攻击";return; }
+    if(ratio===undefined)return;
+    lastFaceFrame=ts;
+    if(ratio===null){loseFace();return;}
+    facePresent=true;
+    // Strong transitions take effect on this frame. Separate thresholds suppress chatter near rest.
+    filtered=filtered===null ? ratio : .92*ratio+.08*filtered;
+    const open=mouthIsOpen ? filtered>baseline+.065 : filtered>baseline+.145;
+    if(needsClosed && !open)needsClosed=false;
+    if(open!==mouthIsOpen){
+        mouthIsOpen=open;setMascot(open);
+        if(!needsClosed){
+            if(open)press("mouth",frameTime);
+            else release("mouth",frameTime);
+        }
     }
-    lastFaceFrame = ts;
-    if (ratio === null) { loseFace(); return; }
-    facePresent = true;
-    filtered = filtered === null ? ratio : .76*ratio + .24*filtered;
-    const next = mouthIsOpen ? filtered > baseline + .09 : filtered > baseline + .18;
-    changeFrames = next !== mouthIsOpen ? changeFrames+1 : 0;
-    if (changeFrames >= 2) {
-        mouthIsOpen = next;
-        setMascot(next);
-        if (next) press("mouth"); else release("mouth");
-        changeFrames = 0;
-    }
-    $("mode").textContent = next ? "张嘴" : "闭嘴";
+    if(gesture?.owner==="mouth" && open){acquireHold(frameTime);updateHold(frameTime);}
+    const label=open ? "张嘴" : "闭嘴";
+    if($("mode").textContent!==label)$("mode").textContent=label;
 }
-let lastFaceFrame = 0;
 function loseFace() {
-    if (gesture?.owner === "mouth") cancelInput(true);
-    filtered = null;
-    facePresent = mouthIsOpen = false;
-    changeFrames = 0;
-    setMascot(false);
-    $("mode").textContent = "寻脸 · 可触屏";
+    if (gesture?.owner==="mouth") cancelInput(true);
+    facePresent=mouthIsOpen=false;filtered=null;needsClosed=true;
+    setMascot(false);clearLips();$("mode").textContent="寻脸 · 可触屏";
 }
 function newRound() {
     events = chart.notes.map(note=>({...note,status:"ready"}));
     clouds = [];
-    heavyPlayed = false;
     score = combo = best = 0;
     counts = {PERFECT:0,GOOD:0,MISS:0};
     held = gesture = verdict = null;
@@ -308,6 +378,7 @@ function showRound() {
     $("modal").hidden=true;
     $("hud").hidden=$("companion").hidden=false;
     $("mode").textContent=control==="mouth" ? "闭嘴" : "触屏攻击";
+    updatePreview();lastFaceFrame=performance.now();startMouthFrames();
     if(document.hidden) pauseGame();
 }
 async function startMedia(token, at) {
@@ -394,7 +465,7 @@ function pauseGame() {
     frozen=now(); state="paused"; stopSound();
     cancelInput(false);
     if(held){ held.status="resumeHold"; held=null; }
-    mouthIsOpen=false; changeFrames=0; filtered=null; setMascot(false);
+    stopMouthFrames();clearLips();mouthIsOpen=false;needsClosed=true;filtered=null;setMascot(false);
     panel("暂停", "石阶上的节拍已停下。", "继续挑战", resumeGame);
 }
 async function resumeGame() {
@@ -420,11 +491,11 @@ function grade(event, result, t) {
     verdict={text:result,at:t};
     if(result==="MISS"){combo=0;return;}
     combo++;best=Math.max(combo,best);
-    const base=event.type==="heavy"||event.type==="special" ? 600 : event.type==="hold" ? 400 : 300;
+    const base=event.type==="hold" ? 400 : 300;
     score+=Math.round(base*(result==="PERFECT"?1:.65)*multiplier());
     const pos=position(event,t);
-    clouds.push({at:t,x:pos.x/width,y:pos.y/height,size:pos.size/width,heavy:event.type==="heavy"});
-    swingAt=t;swingDuration=event.type==="heavy" ? .43 : .26;
+    clouds.push({at:t,x:pos.x/width,y:pos.y/height,size:pos.size/width});
+    swingAt=t;swingDuration=.26;
 }
 function nearest(t, accept) {
     let target, closest=timing.good+.00001;
@@ -439,15 +510,15 @@ function tap(t) {
     const target=nearest(t,e=>e.type!=="hold");
     if(target) grade(target,Math.abs(t-target.time)<=timing.perfect?"PERFECT":"GOOD",t);
 }
-function press(owner) {
-    if(state!=="playing" || gesture || now()<-.18) return;
-    const t=now(), target=nearest(t,()=>true);
+function press(owner,t=now()) {
+    if(state!=="playing" || gesture || t<-.18) return;
+    const target=nearest(t,()=>true);
     gesture={owner,at:t,holdTarget:target?.type==="hold"?target:null};
     if(owner!=="mouth" && !gesture.holdTarget) tap(t);
 }
 function acquireHold(t) {
     const event=gesture?.holdTarget;
-    if(!event || event.status!=="ready" || t-gesture.at<timing.holdConfirm) return;
+    if(!event || event.status!=="ready" || t-gesture.at<(gesture.owner==="mouth"?timing.mouthHold:timing.touchHold)) return;
     event.status="holding";held=event;
     event.grade ||= Math.abs(gesture.at-event.time)<=timing.perfect ? "PERFECT":"GOOD";
     swingAt=t;swingDuration=.3;
@@ -456,12 +527,11 @@ function updateHold(t) {
     if(!held) return;
     if(t>=held.time+held.hold_duration) {grade(held,held.grade,t);held=null;}
 }
-function release(owner) {
+function release(owner,t=now()) {
     if(state!=="playing" || gesture?.owner!==owner) return;
-    const t=now();
     acquireHold(t);updateHold(t);
     if(held){grade(held,"MISS",t);held=null;}
-    else if(owner==="mouth" && !gesture.holdTarget && t-gesture.at<=timing.quick) tap(t);
+    else if(owner==="mouth" && t-gesture.at<timing.mouthHold) tap(t);
     gesture=null;
 }
 function cancelInput(miss) {
@@ -481,7 +551,7 @@ function finish() {
 }
 async function shareScore() {
     const text="I scored "+score+" points in the Tomb Busters Bug Valley Challenge! Can you beat me?";
-    const data={title:"虫谷重击 · Tomb Busters",text};
+    const data={title:"虫谷律动 · Tomb Busters",text};
     if(/^https?:$/.test(location.protocol)) data.url=location.href;
     try {
         if(navigator.share){await navigator.share(data);return;}
@@ -514,7 +584,7 @@ function position(event,t) {
     if(event.type==="hold" && (event.status==="holding" || t>=event.time))u=Math.min(1,u);
     const depth=(Math.exp(2.15*Math.min(u,1.13))-1)/(Math.exp(2.15)-1);
     return {x:anchor.x+width*.035*depth,y:anchor.y+(height*.77-anchor.y)*depth,
-            size:width*(.027+(event.type==="heavy" ? .245 : .19)*depth)};
+            size:width*(.027+.19*depth)};
 }
 function ellipse(x,y,rx,ry,color,stroke=false) {
     brush.beginPath();brush.ellipse(x,y,rx,ry,0,0,Math.PI*2);
@@ -579,21 +649,18 @@ function obstacle(event,t) {
         }
     }
     mushroom(x,y,size);
-    if(event.type==="heavy" && t>event.time-.75 && t<event.time){
-        brush.textAlign="center";brush.font="bold 14px 'Songti SC',serif";brush.fillStyle="#f2dcdf";
-        brush.fillText("重 击",x,y-size*.9);
-    }
+
 }
 function sporeImpact(cloud,t) {
-    const age=t-cloud.at,life=cloud.heavy ? .82 : .55;
+    const age=t-cloud.at,life=.55;
     if(age<0 || age>=life)return;
     const f=age/life,x=cloud.x*width,y=cloud.y*height,size=cloud.size*width;
     const flash=Math.max(0,1-age/.15);
     if(flash>0)mushroom(x,y,size,flash,.76+.24*flash);
-    const count=cloud.heavy?12:8;
+    const count=8;
     for(let i=0;i<count;i++) {
         const angle=i*2.40;
-        const dx=Math.cos(angle)*size*(.12+f*(cloud.heavy ? .84 : .62));
+        const dx=Math.cos(angle)*size*(.12+f*.62);
         const dy=Math.sin(angle)*size*(.09+f*.27)-size*(.42+f*.57);
         puff(x+dx+Math.sin(f*5+angle)*size*.09,y+dy,size*(.15+f*.32),(.87-.79*f)*(1-f*f),i%3===0);
     }
@@ -603,20 +670,18 @@ function sporeImpact(cloud,t) {
                 size*.014*(1-f),size*.017*(1-f),"rgba(213,157,236,"+(.88*(1-f))+")");
     }
 }
-function heavyAccent(t) {
-    const age=t-chart.heavy_time;
-    if(age<0 || age>.38)return;
-    const f=age/.38;
-    brush.lineWidth=2*(1-f)+.5;
-    ellipse(width*.535,height*.77,width*(.16+.17*f),width*(.034+.045*f),"rgba(202,155,206,"+(.75*(1-f))+")",true);
-}
 function drawFeedback(t){
     if(!verdict)return;
     const age=t-verdict.at;
     if(age<0 || age>.39)return;
     brush.save();brush.globalAlpha=Math.min(1,(.39-age)/.13);brush.textAlign="center";
     brush.font="bold "+Math.round(width*.061)+"px Georgia,serif";brush.shadowBlur=5;brush.shadowColor="#141021";
-    brush.fillStyle=verdict.text==="MISS"?"#edaa99":"#f6e4da";
+    const seal=$(verdict.text==="MISS"?"sealMiss":"sealHit");
+    const size=width*.14;
+    if(ready(seal))brush.drawImage(seal,width*.54-size/2,height*.68-age*20-size*.95,size,size*.51);
+    brush.fillStyle=verdict.text==="MISS"?"#f2a39e":"#ffe2d8";
+    brush.strokeStyle="#4e242c";brush.lineWidth=2.5;
+    brush.strokeText(verdict.text,width*.54,height*.68-age*20);
     brush.fillText(verdict.text,width*.54,height*.68-age*20);brush.restore();
 }
 function hud(t) {
@@ -625,7 +690,7 @@ function hud(t) {
     $("progress").value=Math.max(0,t);
     $("guide").hidden=t>3.1 && !tapForSound;
     $("guide").textContent=tapForSound ? "触屏直玩 · 轻触石阶开声并攻击" : control==="mouth" ? "快张合 · 短击　张嘴保持 · 长击" : "轻触石阶 · 短击　按住石阶 · 长击";
-    $("cue").textContent=t<0?String(Math.ceil(-t/.54)):t>=chart.heavy_time && t<chart.heavy_time+.65?"虫谷重击":"";
+    $("cue").textContent=t<0?String(Math.ceil(-t/.54)):"";
 }
 function gameLoop(ts) {
     const t=now();
@@ -635,20 +700,20 @@ function gameLoop(ts) {
     } else {
         ring(t);
         if(state==="playing"){
-            if(control==="mouth")cameraUpdate(ts);
-            acquireHold(t);updateHold(t);
+            if(control==="mouth"){
+                if(!mouthVideo.requestVideoFrameCallback)cameraUpdate(ts);
+                if(facePresent && (!stream?.active || ts-lastFaceFrame>250))loseFace();
+            }
+            if(gesture?.owner!=="mouth"){acquireHold(t);updateHold(t);}
             for(const event of events){
-                if(event.status==="ready" && t>(event.resumeFrom??event.time)+timing.good) grade(event,"MISS",t);
+                if(event.status==="ready" && gesture?.holdTarget!==event && t>(event.resumeFrom??event.time)+timing.good+(control==="mouth" ? .08 : 0)) grade(event,"MISS",t);
             }
-            if(t>=chart.heavy_time && !heavyPlayed){
-                heavyPlayed=true;swingAt=t;swingDuration=.41;
-            }
+
         }
         character(t,false);
         for(let i=events.length-1;i>=0;i--)obstacle(events[i],t);
         clouds=clouds.filter(cloud=>t-cloud.at<.83);
         for(const cloud of clouds)sporeImpact(cloud,t);
-        if(chart)heavyAccent(t);
         drawFeedback(t);
         if(state==="playing"){
             hud(t);
@@ -694,7 +759,7 @@ if (window.ResizeObserver) new ResizeObserver(resize).observe(canvas);
 else window.addEventListener("resize",resize);
 resize();setMascot(false);requestAnimationFrame(gameLoop);
 $("mouthStart").disabled=$("touchStart").disabled=false;
-$("bootStatus").textContent="移动版 M3 · 可以开始";
+$("bootStatus").textContent="移动版 M4 · 可以开始";
 if (new URLSearchParams(location.search).get("play")==="touch") begin("touch",true);
 
 
