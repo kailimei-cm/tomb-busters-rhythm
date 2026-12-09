@@ -28,6 +28,7 @@ progress{width:100%;height:3px;border:0;appearance:none;color:var(--metal);backg
 .panel h2{font-size:28px;margin:8px 0}.panel p{color:#d1d5c9;margin:8px 0 18px}.share-card{text-align:center}.share-card h2{font-size:26px}.points{font:700 clamp(52px,9vh,85px)/1 Georgia,serif;color:#f0dec0;display:block}.record{display:flex;justify-content:space-around;gap:8px;margin:18px 0;border-block:1px solid #897c5c66;padding:12px 0}.record b,.record small{display:block}.record small{font-size:9px;color:#c1bba8}.share-card .primary{min-height:55px;font-size:19px}
 #shareText{width:100%;margin-top:10px;background:#102629;color:var(--paper)}#sensor{position:absolute;left:0;top:0;width:1px;height:1px;opacity:0;pointer-events:none}
 @media(max-height:570px){#home{padding-block:10px}.titleblock{margin-bottom:5px}h1{font-size:34px}.panel{padding:12px}.record{margin:8px 0}}
+#bootStatus{display:block;margin:8px 0 0;color:#d0c7b4;font:12px/1.4 system-ui;text-align:center}button:disabled{opacity:.65}
 </style>
 </head>
 <body>
@@ -36,16 +37,25 @@ progress{width:100%;height:3px;border:0;appearance:none;color:var(--metal);backg
 <section id="home">
 <header class="intro"><span class="seal" aria-hidden="true">虫<br>谷</span><div><div class="brand">TOMB BUSTERS</div><div class="location">云南 · 虫谷遗迹</div></div></header>
 <div><div class="titleblock"><div class="eyebrow">25 秒节奏挑战</div><h1>虫谷重击</h1><p class="help">蘑菇抵达印圈时，快速张嘴再闭合。<br>遇到拖着紫雾的蘑菇，持续张嘴。</p></div>
-<div class="actions"><button id="mouthStart" class="action primary">开启口型挑战</button><button id="touchStart" class="action">触屏挑战</button></div></div>
+<div class="actions"><button id="mouthStart" disabled class="action primary">开启口型挑战</button><button id="touchStart" disabled class="action">触屏挑战</button></div><small id="bootStatus" role="status">移动版 M3 · 正在加载程序…</small><noscript>请在 Safari 网站设置中启用 JavaScript。</noscript></div>
 </section>
 <div id="hud" hidden><div class="metrics"><div class="metric"><small>SCORE</small><strong id="score">0</strong></div><div class="metric middle"><small>COMBO</small><strong id="combo">0 · ×1</strong></div><div class="metric timer"><small>TIME</small><strong id="time">25</strong></div><button class="icon" id="pause" aria-label="暂停">Ⅱ</button></div><progress id="progress" max="25" value="0" aria-label="音乐进度"></progress><div id="guide" hidden></div></div>
 <div id="companion" hidden><img id="mascot" alt="口型伙伴"><div id="mode"></div></div><div id="cue"></div>
-<section id="modal" hidden><div class="panel"><div class="caption">TOMB BUSTERS</div><h2 id="modalTitle"></h2><p id="message" role="status"></p><div class="actions"><button class="action primary" id="continue"></button><button class="action" id="back">返回首页</button></div></div></section>
+<section id="modal" hidden><div class="panel"><div class="caption">TOMB BUSTERS · M3</div><h2 id="modalTitle"></h2><p id="message" role="status"></p><div class="actions"><button class="action primary" id="continue"></button><button class="action" id="back">返回首页</button></div></div></section>
 <section id="results" hidden><div class="panel share-card"><div class="caption">TOMB BUSTERS · 云南虫谷</div><h2>I scored <strong class="points" id="finalScore">0</strong></h2><div>points in the Bug Valley Challenge!</div><div class="record" id="record"></div><div class="actions"><button class="action primary" id="share">分享战绩 · SHARE</button><button class="action" id="retry">再挑战一次</button></div><textarea id="shareText" readonly hidden aria-label="复制挑战文案"></textarea></div></section>
 <video id="sensor" playsinline autoplay muted aria-hidden="true"></video>
 </main>
 <div hidden id="art"><img id="bg" src="images/bg_rhythm_main.png" alt=""><img id="hero" src="images/char_player_main.png" alt=""><img id="closed" src="images/mouth_closed.png" alt=""><img id="open" src="images/mouth_open.png" alt=""><img id="mushroom" src="images/obstacle_normal.png" alt=""><img id="swing" src="images/attack_strip.webp" alt=""></div>
 <audio id="track" preload="none" src="audio/game_music_25s.mp3"></audio>
+<script>
+window.addEventListener("error",function(event){
+    if (!event.message) return;
+    var status=document.getElementById("bootStatus"), modal=document.getElementById("modal");
+    var detail="M3 · 程序出错："+event.message.slice(0,120);
+    if(!document.getElementById("home").hidden) status.textContent=detail;
+    else if(!modal.hidden) document.getElementById("message").textContent=detail;
+});
+</script>
 <script id="chart" type="application/json"></script>
 <script src="rhythm.js"></script>
 </body></html>

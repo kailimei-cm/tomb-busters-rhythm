@@ -6,12 +6,13 @@ const timing = { perfect: .095, good: .18, quick: .34, holdConfirm: .09 };
 let state = "home", generation = 0, control = "touch";
 let context, buffer, chart, source, origin = 0, frozen = -1.6;
 let clockMode = "web";
+let tapForSound=false, unlockingSound=false, preferMedia=false;
 const music = $("track");
 let events = [], clouds = [], score = 0, combo = 0, best = 0, counts = {};
 let gesture = null, held = null, swingAt = -10, swingDuration = .26, verdict = null;
 let heavyPlayed = false;
 let width = 1, height = 1, mouthShown = null;
-let stream, tracker, trackerPromise, lastFrame = -1, lastSample = 0;
+let stream, tracker, trackerDownload, lastFrame = -1, lastSample = 0;
 let baseline = .045, filtered = null, mouthIsOpen = false, changeFrames = 0, facePresent = false;
 
 function panel(title, message, action, callback) {
@@ -71,6 +72,8 @@ function setMascot(isOpen) {
     $("mascot").src = $(isOpen ? "open" : "closed").src;
 }
 function releaseCamera() {
+    trackerDownload?.abort();
+    trackerDownload = null;
     if (stream) stream.getTracks().forEach(track => track.stop());
     stream = null;
     if (mouthVideo.srcObject) mouthVideo.srcObject = null;
@@ -80,19 +83,60 @@ function releaseCamera() {
     changeFrames = 0;
     setMascot(false);
 }
-async function getTracker() {
+async function downloadBlob(url, signal, progress) {
+    const response=await fetch(url,{signal});
+    if (!response.ok) throw Error("识别文件读取失败（HTTP "+response.status+"）");
+    if (!response.body?.getReader) return response.blob();
+    const reader=response.body.getReader(), parts=[];
+    while (true) {
+        const {done,value}=await reader.read();
+        if (done) break;
+        parts.push(value);progress(value.byteLength);
+    }
+    return new Blob(parts);
+}
+async function getTracker(token) {
     if (tracker) return tracker;
-    if (!trackerPromise) trackerPromise = (async () => {
-        const root = "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.18";
-        const { FilesetResolver, FaceLandmarker } = await import(root + "/+esm");
-        const files = await FilesetResolver.forVisionTasks(root + "/wasm");
-        return FaceLandmarker.createFromOptions(files, {
-            baseOptions: {modelAssetPath: "https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task"},
-            runningMode: "VIDEO", numFaces: 1
+    const base=location.protocol==="file:" ? "https://kailimei-cm.github.io/tomb-busters-rhythm/" : document.baseURI;
+    const root=new URL("vendor/mediapipe-0.10.18/",base).href;
+    const controller=new AbortController();
+    trackerDownload=controller;
+    let wasmURL, bytes=0, displayed=-1;
+    function progress(size) {
+        bytes+=size;
+        const tenths=Math.floor(bytes/104857.6);
+        if(token===generation && tenths!==displayed){
+            displayed=tenths;
+            $("message").textContent="正在下载口型识别组件 · "+(tenths/10).toFixed(1)+" MB";
+        }
+    }
+    try {
+        const {FilesetResolver,FaceLandmarker}=await import(root+"vision_bundle.js");
+        const files=await FilesetResolver.forVisionTasks(root+"wasm");
+        const compressed=typeof DecompressionStream==="function";
+        const [wasm,model]=await Promise.all([
+            downloadBlob(files.wasmBinaryPath+(compressed?".gz":""),controller.signal,progress),
+            downloadBlob(root+"face_landmarker.task",controller.signal,progress)
+        ]);
+        if(token!==generation) return;
+        $("message").textContent="下载完成，正在初始化口型识别…";
+        // Some servers transparently decode .gz responses. Check the signature before inflating.
+        const prefix=new Uint8Array(await wasm.slice(0,2).arrayBuffer());
+        const binary=prefix[0]===31 && prefix[1]===139
+            ? await new Response(wasm.stream().pipeThrough(new DecompressionStream("gzip"))).blob() : wasm;
+        wasmURL=URL.createObjectURL(new Blob([binary],{type:"application/wasm"}));
+        const detector=await FaceLandmarker.createFromOptions({...files,wasmBinaryPath:wasmURL},{
+            baseOptions:{modelAssetBuffer:new Uint8Array(await model.arrayBuffer())},
+            runningMode:"VIDEO",numFaces:1
         });
-    })();
-    try { tracker = await trackerPromise; return tracker; }
-    finally { trackerPromise = null; }
+        if(token!==generation){detector.close();return;}
+        tracker=detector;
+        return tracker;
+    } finally {
+        controller.abort();
+        if (wasmURL) URL.revokeObjectURL(wasmURL);
+        if (trackerDownload===controller) trackerDownload=null;
+    }
 }
 function sampleRatio(timestamp) {
     if (mouthVideo.readyState < 2 || !tracker || mouthVideo.currentTime === lastFrame) return undefined;
@@ -110,14 +154,16 @@ async function calibrate(token) {
     if (generation !== token) { camera.getTracks().forEach(t => t.stop()); return; }
     stream = camera;
     mouthVideo.srcObject = stream;
-    $("message").textContent = "已连接摄像头，正在加载口型识别…";
-    await Promise.all([mouthVideo.play(),getTracker()]);
+    $("message").textContent = "已连接摄像头，正在读取识别组件…";
+    await Promise.all([mouthVideo.play(),getTracker(token)]);
     if (generation !== token) return;
     $("message").textContent = "看向镜头，自然闭嘴约半秒。";
     const samples = [];
+    const deadline = performance.now()+20000;
     while (generation === token && samples.length < 7) {
         await new Promise(r => setTimeout(r,65));
         if (generation !== token) return;
+        if(performance.now()>deadline) throw Error("校准超时，请正对镜头并自然闭嘴，或切换触屏。");
         const ratio = sampleRatio(performance.now());
         if (ratio != null) samples.push(ratio);
         else if (ratio === null) samples.length = 0;
@@ -227,9 +273,9 @@ function cameraMessage(error) {
     if(error.name==="NotFoundError") return "浏览器没有找到可用摄像头，可以使用触屏继续。";
     return error.message || "摄像头或口型识别暂时不可用。";
 }
-async function begin(mode) {
+async function begin(mode, directTouch=false) {
     const token=++generation;
-    state="loading";control=mode;
+    state="loading";control=mode;tapForSound=false;preferMedia=false;
     $("home").hidden=$("results").hidden=$("hud").hidden=$("companion").hidden=true;
     $("cue").textContent="";
     const fallback=()=>begin("touch");
@@ -238,15 +284,19 @@ async function begin(mode) {
     try {
         stopSound();releaseCamera();
         // Both privileged calls start inside the initiating gesture, before awaiting any assets.
-        const camera=mode==="mouth" ? bounded(calibrate(token),25000,"口型识别准备超时，可直接使用触屏。") : Promise.resolve();
-        const audio=prepareAudio();
-        const images=Array.from($("art").querySelectorAll("img"),img=>
-            img.complete && img.naturalWidth ? Promise.resolve() : img.decode());
-        const assets=bounded(Promise.all([loadChart(),...images]),12000,"游戏素材加载超时，请重试。");
+        const camera=mode==="mouth" ? bounded(calibrate(token),180000,"相机或识别组件准备超时，可直接使用触屏。") : Promise.resolve();
+        const audio=directTouch ? Promise.resolve(false) : prepareAudio();
+        const images=Array.from($("art").querySelectorAll("img"),async img=>{
+            if (!img.complete || !img.naturalWidth) await img.decode();
+        });
+        const assets=bounded(Promise.all([loadChart(),...images]),60000,"场景素材在一分钟内没有加载完成，请重试。");
         const [,webAudio]=await Promise.all([camera,audio,assets]);
         if(token!==generation) return;
         newRound();
-        if(webAudio && context.state==="running") {
+        if(directTouch){
+            clockMode="silent";tapForSound=true;
+            origin=performance.now()/1000-frozen;showRound();
+        } else if(webAudio && context.state==="running") {
             clockMode="web";startSound(frozen);showRound();
         } else {
             panel("音乐已切换到系统播放器","点击开始即播放音乐，蘑菇会随拍点抵达印圈。","开始挑战",()=>startMedia(token,0));
@@ -258,6 +308,26 @@ async function begin(mode) {
             mode==="mouth" ? cameraMessage(error) : error.message,
             mode==="mouth" ? "使用触屏继续" : "重试",fallback);
     }
+}
+async function enableTouchSound() {
+    if(!tapForSound || unlockingSound || state!=="playing") return;
+    const token=generation;
+    unlockingSound=true;
+    try {
+        if (!preferMedia && (window.AudioContext || window.webkitAudioContext)) {
+            const ready=await prepareAudio();
+            if(token!==generation || state!=="playing" || !tapForSound) return;
+            if(!ready){preferMedia=true;return;}
+            const offset=now();
+            startSound(offset);clockMode="web";tapForSound=false;
+        } else if(now()>=0) {
+            music.currentTime=now();
+            await music.play();
+            if(token!==generation || state!=="playing" || !tapForSound) return;
+            clockMode="media";tapForSound=false;
+        }
+    } catch { /* Touch input and the silent clock remain available while audio is blocked. */ }
+    finally { unlockingSound=false; }
 }
 function pauseGame() {
     if (state!=="playing") return;
@@ -493,8 +563,8 @@ function hud(t) {
     $("score").textContent=score.toLocaleString("en-US");$("combo").textContent=combo+" · ×"+multiplier();
     $("time").textContent=Math.max(0,Math.ceil(chart.duration-Math.max(t,0)));
     $("progress").value=Math.max(0,t);
-    $("guide").hidden=t>3.1;
-    $("guide").textContent=control==="mouth" ? "快张合 · 短击　张嘴保持 · 长击" : "轻触石阶 · 短击　按住石阶 · 长击";
+    $("guide").hidden=t>3.1 && !tapForSound;
+    $("guide").textContent=tapForSound ? "触屏直玩 · 轻触石阶开声并攻击" : control==="mouth" ? "快张合 · 短击　张嘴保持 · 长击" : "轻触石阶 · 短击　按住石阶 · 长击";
     $("cue").textContent=t<0?String(Math.ceil(-t/.54)):t>=chart.heavy_time && t<chart.heavy_time+.65?"虫谷重击":"";
 }
 function gameLoop(ts) {
@@ -527,18 +597,20 @@ function gameLoop(ts) {
     }
     requestAnimationFrame(gameLoop);
 }
-$("mouthStart").onclick=()=>{if(state==="home") begin("mouth");};
-$("touchStart").onclick=()=>{if(state==="home") begin("touch");};
-// Handle a completed tap directly on browsers that suppress the synthesized click.
-// Prevent only that tap's compatibility click. Keyboard and mouse retain native click behavior.
-document.addEventListener("touchend",event=>{
-    const button=event.target.closest?.("button");
-    if(!button || event.touches.length || event.changedTouches.length!==1) return;
-    const finger=event.changedTouches[0];
-    if(!button.contains(document.elementFromPoint(finger.clientX,finger.clientY))) return;
-    if(!event.cancelable) return;
-    event.preventDefault();button.click();
-},{passive:false});
+function bindStart(button,mode) {
+    const enter=()=>{if(state==="home") begin(mode);};
+    button.addEventListener("click",enter);
+    button.addEventListener("touchend",event=>{
+        if(event.touches.length || event.changedTouches.length!==1 || !event.cancelable) return;
+        const finger=event.changedTouches[0],bounds=button.getBoundingClientRect();
+        if(finger.clientX<bounds.left || finger.clientX>bounds.right ||
+            finger.clientY<bounds.top || finger.clientY>bounds.bottom) return;
+        event.preventDefault();
+        enter();
+    },{passive:false});
+}
+bindStart($("mouthStart"),"mouth");
+bindStart($("touchStart"),"touch");
 $("pause").onclick=pauseGame;
 $("back").onclick=home;
 $("retry").onclick=()=>{ $("share").textContent="分享战绩 · SHARE";begin(control); };
@@ -547,17 +619,21 @@ canvas.addEventListener("pointerdown",e=>{
     if(!e.isPrimary || e.button!==0 || state!=="playing")return;
     canvas.setPointerCapture(e.pointerId);press(e.pointerId);
 });
-canvas.addEventListener("pointerup",e=>release(e.pointerId));
+canvas.addEventListener("pointerup",e=>{release(e.pointerId);enableTouchSound();});
 canvas.addEventListener("pointercancel",e=>{if(gesture?.owner===e.pointerId)cancelInput(true);});
 document.addEventListener("keydown",e=>{
     if(e.code==="Escape" && state==="playing"){pauseGame();return;}
     if(!["Space","KeyF","KeyJ"].includes(e.code) || state!=="playing")return;
-    e.preventDefault();if(!e.repeat)press(e.code);
+    e.preventDefault();if(!e.repeat){enableTouchSound();press(e.code);}
 });
 document.addEventListener("keyup",e=>release(e.code));
 document.addEventListener("visibilitychange",()=>{if(document.hidden)pauseGame();});
 window.addEventListener("pagehide",home);
 
-new ResizeObserver(resize).observe(canvas);
+if (window.ResizeObserver) new ResizeObserver(resize).observe(canvas);
+else window.addEventListener("resize",resize);
 resize();setMascot(false);requestAnimationFrame(gameLoop);
+$("mouthStart").disabled=$("touchStart").disabled=false;
+$("bootStatus").textContent="移动版 M3 · 可以开始";
+if (new URLSearchParams(location.search).get("play")==="touch") begin("touch",true);
 

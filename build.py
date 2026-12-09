@@ -1,4 +1,4 @@
-"""Build the two single-file releases from the playable HTML source."""
+"""Build a lightweight Pages entry and a self-contained downloadable edition."""
 import base64
 import json
 import subprocess
@@ -47,6 +47,21 @@ def main():
     html = html.replace('<script id="chart" type="application/json"></script>',
                         '<script id="chart" type="application/json">' + json.dumps(chart) + '</script>')
     html = html.replace('<script src="rhythm.js"></script>', '<script>\n' + script + '\n</script>')
+    # Preserve PNG coordinate systems used by the canvas while reducing mobile transfers.
+    from PIL import Image
+    mobile = ART / "mobile"
+    mobile.mkdir(exist_ok=True)
+    online = html
+    for original in sorted(ART.glob("*.png")):
+        ref = "images/" + original.name
+        if f'src="{ref}"' not in online:
+            continue
+        output = mobile / (original.stem + ".webp")
+        with Image.open(original) as image:
+            image.save(output, format="WEBP", quality=85, method=6)
+        online = online.replace(f'src="{ref}"', f'src="images/mobile/{output.name}"')
+    (ROOT / "index.html").write_bytes(online.encode("utf-8"))
+
     for name in ["bg_rhythm_main.png", "char_player_main.png", "mouth_open.png", "mouth_closed.png",
                  "obstacle_normal.png", "attack_strip.webp", "game_music_25s.mp3"]:
         path = ("audio/" if name.endswith(".mp3") else "images/") + name
@@ -54,9 +69,9 @@ def main():
         encoded = base64.b64encode((ROOT / path).read_bytes()).decode("ascii")
         mime = {".webp": "image/webp", ".png": "image/png", ".mp3": "audio/mpeg"}[Path(name).suffix]
         html = html.replace('src="'+path+'"', 'src="data:' + mime + ';base64,' + encoded + '"')
-    for name in ("game_standalone.html", "index.html"):
-        (ROOT / name).write_bytes(html.encode("utf-8"))
-    print(f"Built two identical HTML files ({len(html.encode('utf-8')):,} bytes each)")
+    (ROOT / "game_standalone.html").write_bytes(html.encode("utf-8"))
+    print("Published entry:", len(online.encode("utf-8")), "bytes; standalone:",len(html.encode("utf-8")))
+
 
 
 if __name__ == "__main__":
