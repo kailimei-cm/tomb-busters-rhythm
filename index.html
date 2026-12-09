@@ -11,7 +11,7 @@
 main{margin:auto;height:100vh;height:100dvh;width:min(100%,490px,75vh);position:relative;overflow:hidden;isolation:isolate;background:#10252a;--metal:#bca887;--paper:#efe2c9;--seal:#954435;--edge:clamp(16px,5vw,26px)}
 canvas{width:100%;height:100%;display:block;touch-action:none}
 #home,#results,#modal{position:absolute;inset:0;display:flex;flex-direction:column}
-#home{pointer-events:none;justify-content:space-between;padding:calc(env(safe-area-inset-top) + 25px) var(--edge) calc(env(safe-area-inset-bottom) + 22px);background:linear-gradient(180deg,#051216aa,transparent 32%,transparent 50%,#061314e6 90%)}
+#home{pointer-events:auto;justify-content:space-between;padding:calc(env(safe-area-inset-top) + 25px) var(--edge) calc(env(safe-area-inset-bottom) + 22px);background:linear-gradient(180deg,#051216aa,transparent 32%,transparent 50%,#061314e6 90%)}
 .intro{display:flex;align-items:center;gap:11px}.seal{display:grid;place-items:center;color:#f6dfc4;background:#883b30;border:1px solid #d8a882;outline:1px solid #9c624c;outline-offset:2px;width:34px;height:42px;font:700 14px/1.06 Georgia,serif;text-align:center}
 .brand,.caption,.metric small{font:600 10px/1.25 "Barlow Condensed",Arial,sans-serif;letter-spacing:.18em;color:#d1c6ad}.brand{font-weight:800;letter-spacing:.22em}
 .location{font-size:12px;color:#c9d1cb}.titleblock{margin-bottom:15px}.eyebrow{display:flex;align-items:center;gap:8px;color:#d9c7a9;font-size:12px;letter-spacing:.14em}.eyebrow:before{content:"";width:26px;height:1px;background:#b78064}
@@ -55,6 +55,8 @@ const mouthVideo = $("sensor");
 const timing = { perfect: .095, good: .18, quick: .34, holdConfirm: .09 };
 let state = "home", generation = 0, control = "touch";
 let context, buffer, chart, source, origin = 0, frozen = -1.6;
+let clockMode = "web";
+const music = $("track");
 let events = [], clouds = [], score = 0, combo = 0, best = 0, counts = {};
 let gesture = null, held = null, swingAt = -10, swingDuration = .26, verdict = null;
 let heavyPlayed = false;
@@ -70,9 +72,13 @@ function panel(title, message, action, callback) {
     $("modal").hidden = false;
 }
 function now() {
-    return state === "playing" ? context.currentTime - origin : frozen;
+    if (state !== "playing") return frozen;
+    if (clockMode === "media") return music.ended ? chart.duration : music.currentTime;
+    if (clockMode === "silent") return performance.now()/1000 - origin;
+    return context.currentTime - origin;
 }
 function stopSound() {
+    if (!music.paused) music.pause();
     if (!source) return;
     source.stop();
     source.disconnect();
@@ -117,7 +123,7 @@ function setMascot(isOpen) {
 function releaseCamera() {
     if (stream) stream.getTracks().forEach(track => track.stop());
     stream = null;
-    mouthVideo.srcObject = null;
+    if (mouthVideo.srcObject) mouthVideo.srcObject = null;
     lastFrame = -1;
     filtered = null;
     facePresent = mouthIsOpen = false;
@@ -147,10 +153,14 @@ function sampleRatio(timestamp) {
     return distance(face[13],face[14]) / Math.max(1,distance(face[61],face[291]));
 }
 async function calibrate(token) {
+    if (!navigator.mediaDevices?.getUserMedia) {
+        throw Error("当前浏览器无法调用摄像头，可使用触屏，或在 Safari 中打开此链接。");
+    }
     const camera = await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:"user",width:320,height:240}});
     if (generation !== token) { camera.getTracks().forEach(t => t.stop()); return; }
     stream = camera;
     mouthVideo.srcObject = stream;
+    $("message").textContent = "已连接摄像头，正在加载口型识别…";
     await Promise.all([mouthVideo.play(),getTracker()]);
     if (generation !== token) return;
     $("message").textContent = "看向镜头，自然闭嘴约半秒。";
@@ -219,45 +229,85 @@ function home() {
     $("cue").textContent="";
     $("home").hidden=false;
 }
+function bounded(promise, ms, message) {
+    let timer;
+    return Promise.race([promise,new Promise((_,reject)=>{
+        timer=setTimeout(()=>reject(Error(message)),ms);
+    })]).finally(()=>clearTimeout(timer));
+}
+async function prepareAudio() {
+    const AudioEngine = window.AudioContext || window.webkitAudioContext;
+    if (!AudioEngine) return false;
+    try {
+        context ||= new AudioEngine();
+        context.onstatechange = () => {
+            if (clockMode==="web" && state==="playing" && context.state!=="running") pauseGame();
+        };
+        await bounded(Promise.all([context.resume(),loadAudio()]),8000,"音乐准备超时");
+        return context.state==="running";
+    } catch { return false; }
+}
+function showRound() {
+    state="playing";
+    $("modal").hidden=true;
+    $("hud").hidden=$("companion").hidden=false;
+    $("mode").textContent=control==="mouth" ? "闭嘴" : "触屏攻击";
+    if(document.hidden) pauseGame();
+}
+async function startMedia(token, at) {
+    if(token!==generation) return;
+    state="loading"; clockMode="media";
+    panel("正在打开音乐","使用系统播放器启动挑战…","返回首页",home);
+    try {
+        music.currentTime=Math.max(0,at);
+        await bounded(music.play(),5000,"系统播放器未响应");
+        if(token===generation) showRound();
+    } catch {
+        if(token!==generation) return;
+        music.pause();
+        panel("当前无法播放音乐","可以按画面节拍完成本局，或返回首页重试。","静音试玩",()=>{
+            if(token!==generation) return;
+            clockMode="silent";origin=performance.now()/1000-at;showRound();
+        });
+    }
+}
+function cameraMessage(error) {
+    if(error.name==="NotAllowedError" || error.name==="SecurityError")
+        return "摄像头访问受限。可以使用触屏，也可以在浏览器的网站设置中允许相机后重试。";
+    if(error.name==="NotFoundError") return "浏览器没有找到可用摄像头，可以使用触屏继续。";
+    return error.message || "摄像头或口型识别暂时不可用。";
+}
 async function begin(mode) {
-    const token = ++generation;
-    stopSound(); releaseCamera();
-    state="loading"; control=mode;
+    const token=++generation;
+    state="loading";control=mode;
     $("home").hidden=$("results").hidden=$("hud").hidden=$("companion").hidden=true;
     $("cue").textContent="";
     const fallback=()=>begin("touch");
-    panel("准备入谷",mode==="mouth" ? "请允许使用摄像头，随后自然闭嘴校准。" : "正在准备音乐与谱面…",
-          mode==="mouth" ? "直接用触屏玩" : "返回首页",mode==="mouth" ? fallback : home);
-    let timeout;
+    panel("准备入谷",mode==="mouth" ? "正在请求摄像头权限…" : "正在准备音乐与谱面…",
+        mode==="mouth" ? "直接用触屏玩" : "返回首页",mode==="mouth" ? fallback : home);
     try {
-        context ||= new (window.AudioContext || window.webkitAudioContext)();
-        context.onstatechange = () => {
-            if (state === "playing" && context.state !== "running") pauseGame();
-        };
-        const wake = context.resume();
-        // Acquire permission from the initiating click. The fallback remains accessible while it is pending.
-        const cameraReady = mode==="mouth" ? Promise.race([
-            calibrate(token),
-            new Promise((_,reject)=>{timeout=setTimeout(()=>reject(Error("识别准备超时")),16000);})
-        ]) : Promise.resolve();
-        const arts = [...$("art").querySelectorAll("img")].map(img=>img.decode());
-        await Promise.all([wake,loadAudio(),loadChart(),cameraReady,...arts]);
-        if (token!==generation) return;
+        stopSound();releaseCamera();
+        // Both privileged calls start inside the initiating gesture, before awaiting any assets.
+        const camera=mode==="mouth" ? bounded(calibrate(token),25000,"口型识别准备超时，可直接使用触屏。") : Promise.resolve();
+        const audio=prepareAudio();
+        const images=Array.from($("art").querySelectorAll("img"),img=>
+            img.complete && img.naturalWidth ? Promise.resolve() : img.decode());
+        const assets=bounded(Promise.all([loadChart(),...images]),12000,"游戏素材加载超时，请重试。");
+        const [,webAudio]=await Promise.all([camera,audio,assets]);
+        if(token!==generation) return;
         newRound();
-        startSound(frozen);
-        state="playing";
-        $("modal").hidden=true;
-        $("hud").hidden=$("companion").hidden=false;
-        $("mode").textContent=mode==="mouth" ? "闭嘴" : "触屏攻击";
-        if(document.hidden || context.state !== "running") pauseGame();
+        if(webAudio && context.state==="running") {
+            clockMode="web";startSound(frozen);showRound();
+        } else {
+            panel("音乐已切换到系统播放器","点击开始即播放音乐，蘑菇会随拍点抵达印圈。","开始挑战",()=>startMedia(token,0));
+        }
     } catch(error) {
         if(token!==generation) return;
-        generation++; releaseCamera(); state="error";
-        const missingCamera = mode==="mouth";
-        panel(missingCamera ? "挑战准备未完成" : "音乐或素材未就绪",
-              (error.message || "读取失败")+"。"+(missingCamera ? "可以直接用触屏继续。" : "请重新打开完整单文件或重试。"),
-              missingCamera ? "使用触屏继续" : "重试", fallback);
-    } finally { clearTimeout(timeout); }
+        generation++;state="error";releaseCamera();
+        panel(mode==="mouth" ? "口型挑战未就绪" : "游戏准备未完成",
+            mode==="mouth" ? cameraMessage(error) : error.message,
+            mode==="mouth" ? "使用触屏继续" : "重试",fallback);
+    }
 }
 function pauseGame() {
     if (state!=="playing") return;
@@ -272,13 +322,15 @@ async function resumeGame() {
     const token=generation;
     state="resuming";
     try {
-        await context.resume();
+        if(clockMode==="web") await bounded(context.resume(),5000,"音乐恢复超时");
         if(token!==generation) return;
         for(const event of events) if(event.status==="resumeHold") {
             event.status="ready"; event.resumeFrom=frozen;
         }
-        startSound(frozen); state="playing"; $("modal").hidden=true;
-        if(document.hidden || context.state !== "running") pauseGame();
+        if(clockMode==="media") { await startMedia(token,frozen);return; }
+        if(clockMode==="silent") origin=performance.now()/1000-frozen;
+        else startSound(frozen);
+        showRound();
     } catch { if(token===generation){ state="paused"; panel("恢复音频失败","点击后重新唤醒音乐。","重试",resumeGame); } }
 }
 function multiplier(){ return 1+Math.min(3,Math.floor(combo/10)); }
@@ -525,8 +577,18 @@ function gameLoop(ts) {
     }
     requestAnimationFrame(gameLoop);
 }
-$("mouthStart").onclick=()=>begin("mouth");
-$("touchStart").onclick=()=>begin("touch");
+$("mouthStart").onclick=()=>{if(state==="home") begin("mouth");};
+$("touchStart").onclick=()=>{if(state==="home") begin("touch");};
+// Handle a completed tap directly on browsers that suppress the synthesized click.
+// Prevent only that tap's compatibility click. Keyboard and mouse retain native click behavior.
+document.addEventListener("touchend",event=>{
+    const button=event.target.closest?.("button");
+    if(!button || event.touches.length || event.changedTouches.length!==1) return;
+    const finger=event.changedTouches[0];
+    if(!button.contains(document.elementFromPoint(finger.clientX,finger.clientY))) return;
+    if(!event.cancelable) return;
+    event.preventDefault();button.click();
+},{passive:false});
 $("pause").onclick=pauseGame;
 $("back").onclick=home;
 $("retry").onclick=()=>{ $("share").textContent="分享战绩 · SHARE";begin(control); };
@@ -545,7 +607,7 @@ document.addEventListener("keydown",e=>{
 document.addEventListener("keyup",e=>release(e.code));
 document.addEventListener("visibilitychange",()=>{if(document.hidden)pauseGame();});
 window.addEventListener("pagehide",home);
-window.addEventListener("blur",()=>{if(state==="playing")pauseGame();});
+
 new ResizeObserver(resize).observe(canvas);
 resize();setMascot(false);requestAnimationFrame(gameLoop);
 
