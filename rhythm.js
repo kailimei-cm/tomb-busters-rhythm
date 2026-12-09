@@ -2,7 +2,8 @@
 const $ = id => document.getElementById(id);
 const canvas = $("scene"), brush = canvas.getContext("2d");
 const mouthVideo = $("sensor");
-const timing = { perfect: .095, good: .18, mouthHold: .22, touchHold: .09 };
+const timing = { perfect: .095, good: .25, mouthHold: .22, touchHold: .09 };
+const hitZone = { x: .535, y: .77, rx: .205, ry: .055 };
 let state = "home", generation = 0, control = "touch";
 let context, buffer, chart, source, origin = 0, frozen = -1.6;
 let clockMode = "web";
@@ -447,8 +448,9 @@ function tap(t) {
     if(target) grade(target,Math.abs(t-target.time)<=timing.perfect?"PERFECT":"GOOD",t);
 }
 function press(owner,t=now()) {
-    if(state!=="playing" || gesture || t<-.18) return;
-    const target=nearest(t,()=>true);
+    if(state!=="playing" || gesture || t< -timing.good) return;
+    // Opening the mouth reserves a possible hold; quick closures select their own tap.
+    const target=nearest(t,event=>owner!=="mouth" || event.type==="hold");
     gesture={owner,at:t,holdTarget:target?.type==="hold"?target:null};
     if(owner!=="mouth" && !gesture.holdTarget) tap(t);
 }
@@ -548,10 +550,19 @@ function pathAnchor() {
 }
 function position(event,t) {
     const anchor=pathAnchor();
-    let u=Math.max(0,(t-event.spawn_time)/(event.time-event.spawn_time));
-    if(event.type==="hold" && (event.status==="holding" || t>=event.time))u=Math.min(1,u);
-    const depth=(Math.exp(2.15*Math.min(u,1.13))-1)/(Math.exp(2.15)-1);
-    return {x:anchor.x+width*.035*depth,y:anchor.y+(height*.77-anchor.y)*depth,
+    const travel=height*hitZone.y-anchor.y;
+    const rimDepth=width*hitZone.ry*.98/travel;
+    const entry=event.time-timing.good;
+    let depth;
+    if(t<entry){
+        const approach=Math.max(0,(t-event.spawn_time)/(entry-event.spawn_time));
+        depth=(1-rimDepth)*Math.expm1(2.15*approach)/Math.expm1(2.15);
+    }else{
+        // Enter at the back rim, cross the centre on the beat, leave at the late limit.
+        const crossing=Math.min((t-event.time)/timing.good,event.type==="hold" ? 0 : 1.4);
+        depth=1+rimDepth*crossing;
+    }
+    return {x:anchor.x+(width*hitZone.x-anchor.x)*depth,y:anchor.y+travel*depth,
             size:width*(.027+.19*depth)};
 }
 function ellipse(x,y,rx,ry,color,stroke=false) {
@@ -559,14 +570,15 @@ function ellipse(x,y,rx,ry,color,stroke=false) {
     if(stroke){brush.strokeStyle=color;brush.stroke();}else{brush.fillStyle=color;brush.fill();}
 }
 function ring(t) {
-    const x=width*.535,y=height*.77;
+    const x=width*hitZone.x,y=height*hitZone.y;
+    const rx=width*hitZone.rx,ry=width*hitZone.ry;
     const pulse=(1+Math.cos(t*Math.PI*2*(chart?.bpm??128)/60))/2;
-    ellipse(x,y,width*.163,width*.037,"rgba(18,26,26,.46)");
-    brush.lineWidth=1.3;
-    ellipse(x,y,width*.158,width*.034,"rgba(223,209,175,"+(.53+.28*pulse)+")",true);
-    ellipse(x,y,width*.135,width*.028,"#9a8478",true);
+    ellipse(x,y,rx,ry,"rgba(40,32,29,.50)");
+    brush.lineWidth=1.6;
+    ellipse(x,y,rx,ry,"rgba(234,216,178,"+(.62+.25*pulse)+")",true);
+    ellipse(x,y,rx*.86,ry*.81,"#aa8f7a",true);
     for(const sign of [-1,1]){
-        const edge=x+sign*width*.18;
+        const edge=x+sign*(rx+width*.018);
         brush.fillStyle="#d1b597";brush.beginPath();brush.moveTo(edge-sign*7,y);
         brush.lineTo(edge,y-3);brush.lineTo(edge+sign*4,y);brush.lineTo(edge,y+3);brush.closePath();brush.fill();
     }
